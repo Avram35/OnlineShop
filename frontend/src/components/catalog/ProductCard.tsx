@@ -5,7 +5,6 @@ import { formatPrice } from '../../utils/format'
 function ProductCard({ product }: { product: Product }) {
   const inStock = product.dostupno > 0
 
-  // kratak opis ispod naziva, npr. "8 GB · 256 GB" (bez boje)
   const specs = product.karakteristike
     .filter((k) => k.naziv !== 'Boja')
     .map((k) => k.vrednost)

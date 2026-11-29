@@ -1,71 +1,78 @@
-// Jedno mesto preko kog idu svi pozivi ka backendu.
-// Ovde se dodaje CSRF token i ovde se greske pretvaraju u ApiError.
-
 export class ApiError extends Error {
   status: number
   fields: Record<string, string>
 
-  constructor(status: number, message: string, fields: Record<string, string> = {}) {
+  constructor(status: number, message: string, fields: Record<string, string>) {
     super(message)
     this.status = status
     this.fields = fields
   }
 }
 
-// Spring Security salje token u kolacicu XSRF-TOKEN (nije HttpOnly, da bismo mogli da ga procitamo).
-function readCsrfToken(): string | null {
-  const cookie = document.cookie
-    .split('; ')
-    .find((c) => c.startsWith('XSRF-TOKEN='))
-  return cookie ? decodeURIComponent(cookie.split('=')[1]) : null
-}
-
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
-
-  if (body !== undefined) {
-    headers['Content-Type'] = 'application/json'
-  }
-
-  // GET ne menja nista, pa mu CSRF token ne treba
-  if (method !== 'GET') {
-    const token = readCsrfToken()
-    if (token) {
-      headers['X-XSRF-TOKEN'] = token
+function getCsrfToken() {
+  const cookies = document.cookie.split('; ')
+  for (const cookie of cookies) {
+    if (cookie.startsWith('XSRF-TOKEN=')) {
+      return cookie.substring('XSRF-TOKEN='.length)
     }
   }
+  return ''
+}
 
-  let response: Response
+async function request(method: string, url: string, body?: object) {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  }
+
+  if (method !== 'GET') {
+    headers['X-XSRF-TOKEN'] = getCsrfToken()
+  }
+
+  let response
   try {
-    response = await fetch('/api' + path, {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-      credentials: 'same-origin', // salje kolacic sesije
+    response = await fetch('/api' + url, {
+      method: method,
+      headers: headers,
+      body: body ? JSON.stringify(body) : undefined,
     })
   } catch {
-    throw new ApiError(0, 'Server nije dostupan. Pokušajte ponovo.')
+    throw new ApiError(0, 'Server nije dostupan. Pokušajte ponovo.', {})
   }
 
-  // 204 No Content - nema tela
   if (response.status === 204) {
-    return undefined as T
+    return null
   }
 
-  const data = await response.json().catch(() => null)
+  let data
+  try {
+    data = await response.json()
+  } catch {
+    data = null
+  }
 
   if (!response.ok) {
-    const message = data?.poruka ?? 'Došlo je do greške. Pokušajte ponovo.'
-    throw new ApiError(response.status, message, data?.polja ?? {})
+    const message = data && data.poruka ? data.poruka : 'Došlo je do greške. Pokušajte ponovo.'
+    const fields = data && data.polja ? data.polja : {}
+    throw new ApiError(response.status, message, fields)
   }
 
-  return data as T
+  return data
 }
 
 export const api = {
-  get: <T>(path: string) => request<T>('GET', path),
-  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
-  put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
-  patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
-  delete: <T>(path: string) => request<T>('DELETE', path),
+  get(url: string) {
+    return request('GET', url)
+  },
+  post(url: string, body?: object) {
+    return request('POST', url, body)
+  },
+  put(url: string, body?: object) {
+    return request('PUT', url, body)
+  },
+  patch(url: string, body?: object) {
+    return request('PATCH', url, body)
+  },
+  delete(url: string) {
+    return request('DELETE', url)
+  },
 }

@@ -1,41 +1,41 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import * as authApi from '../api/auth'
-import type { RegisterData } from '../api/auth'
+import { useEffect, useState } from 'react'
+import { getCurrentUser, loginUser, logoutUser, registerUser, type RegisterData } from '../api/auth'
 import type { User } from '../api/types'
 import { AuthContext } from './AuthContext'
 
-// Cuva ko je prijavljen i daje ga svim komponentama ispod sebe.
-function AuthProvider({ children }: { children: ReactNode }) {
+function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
 
-  // Pri prvom ucitavanju pitamo server da li postoji sesija.
-  // Kolacic sesije je HttpOnly, pa JavaScript ne moze sam da ga procita.
   useEffect(() => {
-    authApi
-      .getCurrentUser()
-      .then((u) => setUser(u))
-      .catch(() => setUser(null))
-      .finally(() => setLoading(false))
+    getCurrentUser()
+      .then((data) => {
+        setUser(data)
+        setLoading(false)
+      })
+      .catch(() => {
+        setUser(null)
+        setLoading(false)
+      })
   }, [])
 
   async function login(email: string, lozinka: string) {
-    const u = await authApi.login(email, lozinka)
-    setUser(u)
+    const data = await loginUser(email, lozinka)
+    setUser(data)
   }
 
-  async function register(data: RegisterData) {
-    const u = await authApi.register(data)
-    setUser(u)
+  async function register(registerData: RegisterData) {
+    const data = await registerUser(registerData)
+    setUser(data)
   }
 
   async function logout() {
     try {
-      await authApi.logout()
-    } finally {
-      // i ako server ne odgovori, na frontendu korisnik vise nije prijavljen
-      setUser(null)
+      await logoutUser()
+    } catch {
+      console.log('Greska pri odjavi')
     }
+    setUser(null)
   }
 
   return (

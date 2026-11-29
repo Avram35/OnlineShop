@@ -1,7 +1,3 @@
-// Oblici podataka koje vraca backend (dogovor frontend-backend, poglavlje 5).
-// Imena polja su na srpskom jer ih tako salje backend.
-// Kad se nesto promeni na backendu, menja se ovde i TypeScript pokaze sva mesta koja treba popraviti.
-
 export type Role = 'KUPAC' | 'MODERATOR' | 'ADMIN'
 
 export interface User {
@@ -20,8 +16,8 @@ export interface Category {
 
 export interface Attribute {
   id: number
-  naziv: string // npr. "Boja"
-  vrednost: string // npr. "Crna"
+  naziv: string
+  vrednost: string
 }
 
 export interface Product {
@@ -29,9 +25,9 @@ export interface Product {
   kategorijaId: number
   naziv: string
   opis: string | null
-  cena: number // sa PDV-om
+  cena: number
   slikaUrl: string | null
-  dostupno: number // Kolicina - Rezervisano
+  dostupno: number
   karakteristike: Attribute[]
 }
 
@@ -53,19 +49,30 @@ export interface Cart {
   ukupno: number
 }
 
-export type OrderStatus =
-  | 'KREIRANA'
-  | 'U_OBRADI'
-  | 'POSLATA'
-  | 'ISPORUCENA'
-  | 'OTKAZANA'
-  | 'VRACENA'
+export type OrderStatus = 'KREIRANA' | 'U_OBRADI' | 'POSLATA' | 'ISPORUCENA' | 'OTKAZANA' | 'VRACENA'
 
 export interface NewOrder {
   imePrimaoca: string
   telefon: string
   adresa: string
-  email?: string // salje samo gost
+  email?: string
+}
+
+export interface OrderItem {
+  naziv: string
+  cena: number
+  kolicina: number
+}
+
+export interface Shipment {
+  kurir: string
+  brojPracenja: string
+}
+
+export interface StatusChange {
+  izStatusa: OrderStatus | null
+  uStatus: OrderStatus
+  vreme: string
 }
 
 export interface Order {
@@ -77,10 +84,10 @@ export interface Order {
   telefon: string
   adresa: string
   email: string
-  stavke: { naziv: string; cena: number; kolicina: number }[]
+  stavke: OrderItem[]
   medjuzbir: number
   dostava: number
   ukupno: number
-  posiljka: { kurir: string; brojPracenja: string } | null
-  istorija: { izStatusa: OrderStatus | null; uStatus: OrderStatus; vreme: string }[]
+  posiljka: Shipment | null
+  istorija: StatusChange[]
 }

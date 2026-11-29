@@ -8,19 +8,18 @@ export interface RegisterData {
   lozinka: string
 }
 
-export function login(email: string, lozinka: string) {
-  return api.post<User>('/auth/prijava', { email, lozinka })
+export function loginUser(email: string, lozinka: string): Promise<User> {
+  return api.post('/auth/prijava', { email: email, lozinka: lozinka })
 }
 
-export function register(data: RegisterData) {
-  return api.post<User>('/auth/registracija', data)
+export function registerUser(data: RegisterData): Promise<User> {
+  return api.post('/auth/registracija', data)
 }
 
-export function logout() {
-  return api.post<void>('/auth/odjava')
+export function logoutUser() {
+  return api.post('/auth/odjava')
 }
 
-// ko je trenutno prijavljen; baca ApiError sa statusom 401 ako niko nije
-export function getCurrentUser() {
-  return api.get<User>('/auth/ja')
+export function getCurrentUser(): Promise<User> {
+  return api.get('/auth/ja')
 }

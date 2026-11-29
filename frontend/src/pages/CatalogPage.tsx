@@ -1,115 +1,106 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { getCategories, getProducts, type SortOption } from '../api/catalog'
+import { getCategories, getProducts } from '../api/catalog'
 import type { Category, Product } from '../api/types'
 import ProductCard from '../components/catalog/ProductCard'
 import Dropdown from '../components/ui/Dropdown'
 
-// KAT-01 pregled po kategorijama, KAT-04 pretraga, filteri i sortiranje.
-// Filteri se cuvaju u adresi (?kategorija=1&sort=cena_rastuce), pa link moze da se posalje nekom
-// i rade dugmad Nazad/Napred u browseru.
 function CatalogPage() {
   const [params, setParams] = useSearchParams()
 
-  const q = params.get('q') ?? ''
-  const kategorija = params.get('kategorija') ? Number(params.get('kategorija')) : undefined
-  const min = params.get('min') ? Number(params.get('min')) : undefined
-  const max = params.get('max') ? Number(params.get('max')) : undefined
-  const sort = (params.get('sort') as SortOption) ?? 'naziv'
+  const q = params.get('q') || ''
+  const kategorija = Number(params.get('kategorija'))
+  const min = Number(params.get('min'))
+  const max = Number(params.get('max'))
+  const sort = params.get('sort') || 'naziv'
 
   const [categories, setCategories] = useState<Category[]>([])
   const [products, setProducts] = useState<Product[]>([])
-  // kljuc filtera za koje su proizvodi ucitani; dok se ne poklopi sa trenutnim, prikazujemo "Ucitavanje"
-  const [loadedFor, setLoadedFor] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  // polja za cenu: kucamo slobodno, a u adresu idu tek na "Primeni"
-  const [minInput, setMinInput] = useState(params.get('min') ?? '')
-  const [maxInput, setMaxInput] = useState(params.get('max') ?? '')
-
-  const filtersKey = params.toString()
-  const loading = loadedFor !== filtersKey
+  const [minInput, setMinInput] = useState(params.get('min') || '')
+  const [maxInput, setMaxInput] = useState(params.get('max') || '')
 
   useEffect(() => {
-    getCategories().then(setCategories).catch(() => setCategories([]))
+    getCategories()
+      .then((data) => setCategories(data))
+      .catch(() => setCategories([]))
   }, [])
 
   useEffect(() => {
-    let cancelled = false // ako korisnik brzo promeni filter, stari odgovor ignorisemo
-
-    getProducts({ q, kategorija, min, max, sort })
-      .then((result) => {
-        if (!cancelled) {
-          setProducts(result)
-          setError('')
-          setLoadedFor(filtersKey)
-        }
+    getProducts({ q: q, kategorija: kategorija, min: min, max: max, sort: sort })
+      .then((data) => {
+        setProducts(data)
+        setError('')
+        setLoading(false)
       })
       .catch(() => {
-        if (!cancelled) {
-          setError('Proizvodi trenutno ne mogu da se učitaju.')
-          setLoadedFor(filtersKey)
-        }
+        setError('Proizvodi trenutno ne mogu da se učitaju.')
+        setLoading(false)
       })
+  }, [q, kategorija, min, max, sort])
 
-    return () => {
-      cancelled = true
-    }
-  }, [filtersKey, q, kategorija, min, max, sort])
-
-  // menja jedan parametar u adresi, ostale cuva
   function setParam(name: string, value: string) {
-    const next = new URLSearchParams(params)
+    const newParams = new URLSearchParams(params)
     if (value === '') {
-      next.delete(name)
+      newParams.delete(name)
     } else {
-      next.set(name, value)
+      newParams.set(name, value)
     }
-    setParams(next)
+    setLoading(true)
+    setParams(newParams)
   }
 
   function applyPrice() {
-    const next = new URLSearchParams(params)
-    if (minInput) next.set('min', minInput)
-    else next.delete('min')
-    if (maxInput) next.set('max', maxInput)
-    else next.delete('max')
-    setParams(next)
+    const newParams = new URLSearchParams(params)
+    if (minInput) {
+      newParams.set('min', minInput)
+    } else {
+      newParams.delete('min')
+    }
+    if (maxInput) {
+      newParams.set('max', maxInput)
+    } else {
+      newParams.delete('max')
+    }
+    setLoading(true)
+    setParams(newParams)
   }
 
   function resetFilters() {
     setMinInput('')
     setMaxInput('')
+    setLoading(true)
     setParams(new URLSearchParams())
   }
 
-  const topCategories = categories.filter((c) => c.roditeljId === null)
+  function getCategoryClass(id: number) {
+    if (kategorija === id) {
+      return 'font-semibold text-ink'
+    }
+    return 'text-muted hover:text-ink'
+  }
+
+  const mainCategories = categories.filter((c) => c.roditeljId === null)
   const selectedCategory = categories.find((c) => c.id === kategorija)
 
   return (
     <div className="grid gap-8 md:grid-cols-[220px_1fr]">
-      {/* ---------- filteri ---------- */}
       <aside className="flex flex-col gap-6 text-sm">
         <div>
           <h2 className="font-semibold mb-2">Kategorije</h2>
           <ul className="flex flex-col gap-1">
             <li>
-              <button
-                onClick={() => setParam('kategorija', '')}
-                className={!kategorija ? 'font-semibold text-ink' : 'text-muted hover:text-ink'}
-              >
+              <button onClick={() => setParam('kategorija', '')} className={getCategoryClass(0)}>
                 Sve kategorije
               </button>
             </li>
-            {topCategories.map((c) => (
+            {mainCategories.map((c) => (
               <li key={c.id}>
-                <button
-                  onClick={() => setParam('kategorija', String(c.id))}
-                  className={kategorija === c.id ? 'font-semibold text-ink' : 'text-muted hover:text-ink'}
-                >
+                <button onClick={() => setParam('kategorija', String(c.id))} className={getCategoryClass(c.id)}>
                   {c.naziv}
                 </button>
-                {/* potkategorije */}
                 <ul className="ml-3 mt-1 flex flex-col gap-1">
                   {categories
                     .filter((sub) => sub.roditeljId === c.id)
@@ -117,7 +108,7 @@ function CatalogPage() {
                       <li key={sub.id}>
                         <button
                           onClick={() => setParam('kategorija', String(sub.id))}
-                          className={kategorija === sub.id ? 'font-semibold text-ink' : 'text-muted hover:text-ink'}
+                          className={getCategoryClass(sub.id)}
                         >
                           {sub.naziv}
                         </button>
@@ -163,7 +154,6 @@ function CatalogPage() {
         </button>
       </aside>
 
-      {/* ---------- lista ---------- */}
       <section>
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
@@ -177,11 +167,14 @@ function CatalogPage() {
               placeholder="Pretraga po nazivu"
               defaultValue={q}
               onChange={(e) => {
-                // klik na iks isprazni polje - tada odmah ponisti pretragu
-                if (e.target.value === '') setParam('q', '')
+                if (e.target.value === '') {
+                  setParam('q', '')
+                }
               }}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') setParam('q', e.currentTarget.value.trim())
+                if (e.key === 'Enter') {
+                  setParam('q', e.currentTarget.value.trim())
+                }
               }}
               className="border border-line rounded px-3 py-1.5 text-sm w-48"
             />
@@ -199,7 +192,9 @@ function CatalogPage() {
         </div>
 
         {loading && <p className="text-muted">Učitavanje...</p>}
+
         {!loading && error && <p className="text-red-600">{error}</p>}
+
         {!loading && !error && products.length === 0 && (
           <p className="text-muted">Nema proizvoda za izabrane filtere.</p>
         )}

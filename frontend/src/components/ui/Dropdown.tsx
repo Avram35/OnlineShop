@@ -6,20 +6,18 @@ interface Option {
 }
 
 interface DropdownProps {
-  label?: string // tekst ispred izabrane vrednosti, npr. "Sortiraj:"
+  label?: string
   value: string
   options: Option[]
   onChange: (value: string) => void
 }
 
-// Nas padajuci meni umesto <select>, jer se lista od <select>-a ne moze stilizovati.
 function Dropdown({ label, value, options, onChange }: DropdownProps) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
   const selected = options.find((o) => o.value === value)
 
-  // zatvori kad se klikne bilo gde van menija ili pritisne Escape
   useEffect(() => {
     if (!open) return
 

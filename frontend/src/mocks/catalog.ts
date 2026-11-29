@@ -1,5 +1,3 @@
-// Mock podaci dok backend ne proradi.
-// Isti oblik kao sto vraca GET /api/katalog/... (vidi api/types.ts).
 import type { Attribute, Category, Product } from '../api/types'
 
 export const mockCategories: Category[] = [
@@ -12,8 +10,9 @@ export const mockCategories: Category[] = [
   { id: 7, naziv: 'Oprema', roditeljId: null },
 ]
 
-// karakteristike: id -> { naziv, vrednost }
-const a = (id: number, naziv: string, vrednost: string): Attribute => ({ id, naziv, vrednost })
+function a(id: number, naziv: string, vrednost: string): Attribute {
+  return { id: id, naziv: naziv, vrednost: vrednost }
+}
 
 const CRNA = a(1, 'Boja', 'Crna')
 const BELA = a(2, 'Boja', 'Bela')

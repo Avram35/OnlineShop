@@ -1,12 +1,15 @@
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 
+function getLinkClass({ isActive }: { isActive: boolean }) {
+  if (isActive) {
+    return 'text-ink underline underline-offset-4'
+  }
+  return 'text-muted hover:text-ink'
+}
+
 function Header() {
   const { user, loading, logout } = useAuth()
-
-  // aktivan link je tamniji i podvucen
-  const linkClass = ({ isActive }: { isActive: boolean }) =>
-    isActive ? 'text-ink underline underline-offset-4' : 'text-muted hover:text-ink'
 
   return (
     <header className="border-b border-line">
@@ -16,10 +19,10 @@ function Header() {
         </Link>
 
         <nav className="flex items-center gap-5 text-sm">
-          <NavLink to="/katalog" className={linkClass}>
+          <NavLink to="/katalog" className={getLinkClass}>
             Katalog
           </NavLink>
-          {/* dok ne znamo da li je neko prijavljen, ne prikazujemo nista */}
+
           {!loading && user && (
             <>
               <span className="text-muted">{user.ime}</span>
@@ -28,15 +31,14 @@ function Header() {
               </button>
             </>
           )}
+
           {!loading && !user && (
-            <NavLink to="/prijava" className={linkClass}>
+            <NavLink to="/prijava" className={getLinkClass}>
               Prijava
             </NavLink>
           )}
-          <NavLink
-            to="/korpa"
-            className="bg-ink text-white px-3 py-1.5 rounded hover:bg-black"
-          >
+
+          <NavLink to="/korpa" className="bg-ink text-white px-3 py-1.5 rounded hover:bg-black">
             Korpa (0)
           </NavLink>
         </nav>

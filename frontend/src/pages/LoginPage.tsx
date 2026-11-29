@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { ApiError } from '../api/client'
@@ -13,8 +13,8 @@ function LoginPage() {
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault() // da browser ne osvezi stranicu
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
     setError('')
 
     if (email.trim() === '' || lozinka === '') {
@@ -23,17 +23,17 @@ function LoginPage() {
     }
 
     setSending(true)
-
     try {
       await login(email, lozinka)
       navigate('/')
     } catch (err) {
-      // Server uvek vraca istu poruku za pogresan email i pogresnu lozinku,
-      // da napadac ne bi saznao koji nalozi postoje.
-      setError(err instanceof ApiError ? err.message : 'Došlo je do greške.')
-    } finally {
-      setSending(false)
+      if (err instanceof ApiError) {
+        setError(err.message)
+      } else {
+        setError('Došlo je do greške.')
+      }
     }
+    setSending(false)
   }
 
   return (
@@ -41,14 +41,12 @@ function LoginPage() {
       <h1 className="text-2xl font-bold">Prijava</h1>
       <p className="text-muted mt-1 text-sm">Prijavite se da biste videli svoje porudžbine.</p>
 
-      {/* noValidate: iskljucuje poruke browsera, prikazujemo svoje na srpskom */}
       <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-4">
         <FormField
           id="email"
           label="Email"
           type="email"
           autoComplete="email"
-          required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
@@ -57,15 +55,12 @@ function LoginPage() {
           label="Lozinka"
           type="password"
           autoComplete="current-password"
-          required
           value={lozinka}
           onChange={(e) => setLozinka(e.target.value)}
         />
 
         {error && (
-          <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">
-            {error}
-          </p>
+          <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">{error}</p>
         )}
 
         <button

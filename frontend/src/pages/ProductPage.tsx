@@ -1,16 +1,22 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getProduct } from '../api/catalog'
+import { ApiError } from '../api/client'
 import type { Product } from '../api/types'
+import { useCart } from '../hooks/useCart'
 import { formatPrice } from '../utils/format'
 
 function ProductPage() {
   const { id } = useParams()
+  const { addItem } = useCart()
 
   const [product, setProduct] = useState<Product | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [quantity, setQuantity] = useState(1)
+  const [added, setAdded] = useState(false)
+  const [addError, setAddError] = useState('')
+  const [adding, setAdding] = useState(false)
 
   useEffect(() => {
     getProduct(Number(id))
@@ -39,8 +45,26 @@ function ProductPage() {
     )
   }
 
+  const productId = product.id
   const inStockCount = product.available
   const inStock = inStockCount > 0
+
+  async function handleAdd() {
+    setAdded(false)
+    setAddError('')
+    setAdding(true)
+    try {
+      await addItem(productId, quantity)
+      setAdded(true)
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setAddError(err.message)
+      } else {
+        setAddError('Proizvod nije dodat u korpu.')
+      }
+    }
+    setAdding(false)
+  }
 
   function decrease() {
     if (quantity > 1) {
@@ -90,11 +114,26 @@ function ProductPage() {
                 </button>
               </div>
 
-              <button className="flex-1 bg-accent text-white font-medium rounded py-2.5 hover:bg-accent-dark">
-                Dodaj u korpu
+              <button
+                onClick={handleAdd}
+                disabled={adding}
+                className="flex-1 bg-accent text-white font-medium rounded py-2.5 hover:bg-accent-dark disabled:opacity-60"
+              >
+                {adding ? 'Dodavanje...' : 'Dodaj u korpu'}
               </button>
             </div>
           )}
+
+          {added && (
+            <p className="mt-3 text-sm text-green-700">
+              Proizvod je dodat u korpu.{' '}
+              <Link to="/korpa" className="underline">
+                Pogledaj korpu
+              </Link>
+            </p>
+          )}
+
+          {addError && <p className="mt-3 text-sm text-red-600">{addError}</p>}
 
           <div className="mt-8 text-sm text-muted border-t border-line pt-4">
             <p>Dostava 2-4 radna dana</p>

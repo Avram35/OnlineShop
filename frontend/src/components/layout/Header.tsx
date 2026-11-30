@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
+import { useCart } from '../../hooks/useCart'
 
 function getLinkClass({ isActive }: { isActive: boolean }) {
   if (isActive) {
@@ -10,6 +11,7 @@ function getLinkClass({ isActive }: { isActive: boolean }) {
 
 function Header() {
   const { user, loading, logout } = useAuth()
+  const { count } = useCart()
 
   return (
     <header className="border-b border-line">
@@ -39,7 +41,7 @@ function Header() {
           )}
 
           <NavLink to="/korpa" className="bg-ink text-white px-3 py-1.5 rounded hover:bg-black">
-            Korpa (0)
+            Korpa ({count})
           </NavLink>
         </nav>
       </div>

@@ -36,7 +36,8 @@ public class GlobalExceptionHandler {
         Map<String, String> fields = new LinkedHashMap<>();
         for (FieldError error : e.getBindingResult().getFieldErrors()) 
         {
-            fields.putIfAbsent(error.getField(), error.getDefaultMessage());
+            String message = error.isBindingFailure() ? "Neispravna vrednost!" : error.getDefaultMessage();
+            fields.putIfAbsent(error.getField(), message);
         }
         return ResponseEntity.badRequest().body(new ApiError("Proverite unete podatke!", fields));
     }

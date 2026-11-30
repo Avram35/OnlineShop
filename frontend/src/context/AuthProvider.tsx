@@ -19,8 +19,8 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
       })
   }, [])
 
-  async function login(email: string, lozinka: string) {
-    const data = await loginUser(email, lozinka)
+  async function login(email: string, password: string) {
+    const data = await loginUser(email, password)
     setUser(data)
   }
 

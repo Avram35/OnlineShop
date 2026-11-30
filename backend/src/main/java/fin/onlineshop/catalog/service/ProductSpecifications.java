@@ -63,6 +63,32 @@ public final class ProductSpecifications {
         };
     }
 
+    // Lista za admina: vidi i neaktivne. active = null znaci i aktivne i neaktivne.
+    public static Specification<Product> admin(String q, Integer categoryId, Boolean active)
+    {
+        return (root, query, cb) -> {
+            List<Predicate> where = new ArrayList<>();
+
+            if (q != null && !q.isBlank())
+            {
+                String pattern = "%" + escapeLike(q.trim().toLowerCase()) + "%";
+                where.add(cb.like(cb.lower(root.get("name")), pattern, '\\'));
+            }
+
+            if (categoryId != null)
+            {
+                where.add(cb.equal(root.get("category").get("id"), categoryId));
+            }
+
+            if (active != null)
+            {
+                where.add(cb.equal(root.get("active"), active));
+            }
+
+            return cb.and(where.toArray(Predicate[]::new));
+        };
+    }
+
     // % i _ u pretrazi su obicni znakovi
     private static String escapeLike(String text)
     {

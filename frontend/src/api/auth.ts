@@ -2,24 +2,24 @@ import { api } from './client'
 import type { User } from './types'
 
 export interface RegisterData {
-  ime: string
-  prezime: string
+  firstName: string
+  lastName: string
   email: string
-  lozinka: string
+  password: string
 }
 
-export function loginUser(email: string, lozinka: string): Promise<User> {
-  return api.post('/auth/prijava', { email: email, lozinka: lozinka })
+export function loginUser(email: string, password: string): Promise<User> {
+  return api.post('/auth/login', { email: email, password: password })
 }
 
 export function registerUser(data: RegisterData): Promise<User> {
-  return api.post('/auth/registracija', data)
+  return api.post('/auth/register', data)
 }
 
 export function logoutUser() {
-  return api.post('/auth/odjava')
+  return api.post('/auth/logout')
 }
 
 export function getCurrentUser(): Promise<User> {
-  return api.get('/auth/ja')
+  return api.get('/auth/me')
 }

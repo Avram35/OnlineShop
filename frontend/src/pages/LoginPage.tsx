@@ -9,7 +9,7 @@ function LoginPage() {
   const navigate = useNavigate()
 
   const [email, setEmail] = useState('')
-  const [lozinka, setLozinka] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
 
@@ -17,14 +17,14 @@ function LoginPage() {
     e.preventDefault()
     setError('')
 
-    if (email.trim() === '' || lozinka === '') {
+    if (email.trim() === '' || password === '') {
       setError('Unesite email i lozinku.')
       return
     }
 
     setSending(true)
     try {
-      await login(email, lozinka)
+      await login(email, password)
       navigate('/')
     } catch (err) {
       if (err instanceof ApiError) {
@@ -51,12 +51,12 @@ function LoginPage() {
           onChange={(e) => setEmail(e.target.value)}
         />
         <FormField
-          id="lozinka"
+          id="password"
           label="Lozinka"
           type="password"
           autoComplete="current-password"
-          value={lozinka}
-          onChange={(e) => setLozinka(e.target.value)}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
         />
 
         {error && (

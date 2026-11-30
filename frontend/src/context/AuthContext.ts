@@ -5,7 +5,7 @@ import type { RegisterData } from '../api/auth'
 export interface AuthContextValue {
   user: User | null
   loading: boolean
-  login: (email: string, lozinka: string) => Promise<void>
+  login: (email: string, password: string) => Promise<void>
   register: (data: RegisterData) => Promise<void>
   logout: () => Promise<void>
 }

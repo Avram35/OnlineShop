@@ -39,7 +39,7 @@ function ProductPage() {
     )
   }
 
-  const inStockCount = product.dostupno
+  const inStockCount = product.available
   const inStock = inStockCount > 0
 
   function decrease() {
@@ -62,16 +62,16 @@ function ProductPage() {
 
       <div className="grid gap-10 md:grid-cols-2 mt-4">
         <div className="aspect-square bg-surface rounded-lg flex items-center justify-center">
-          {product.slikaUrl ? (
-            <img src={product.slikaUrl} alt={product.naziv} className="h-full w-full object-contain p-8" />
+          {product.imageUrl ? (
+            <img src={product.imageUrl} alt={product.name} className="h-full w-full object-contain p-8" />
           ) : (
             <span className="text-muted">Nema slike</span>
           )}
         </div>
 
         <div>
-          <h1 className="text-3xl font-bold">{product.naziv}</h1>
-          <p className="text-3xl font-bold mt-4">{formatPrice(product.cena)}</p>
+          <h1 className="text-3xl font-bold">{product.name}</h1>
+          <p className="text-3xl font-bold mt-4">{formatPrice(product.price)}</p>
           <p className="text-sm text-muted">Cena sa PDV-om</p>
 
           <p className={'mt-4 text-sm font-medium ' + (inStock ? 'text-green-700' : 'text-red-600')}>
@@ -103,22 +103,22 @@ function ProductPage() {
         </div>
       </div>
 
-      {product.opis && (
+      {product.description && (
         <div className="mt-12">
           <h2 className="text-xl font-semibold mb-3">Opis</h2>
-          <p className="text-muted leading-relaxed">{product.opis}</p>
+          <p className="text-muted leading-relaxed">{product.description}</p>
         </div>
       )}
 
-      {product.karakteristike.length > 0 && (
+      {product.attributes.length > 0 && (
         <div className="mt-10">
           <h2 className="text-xl font-semibold mb-3">Karakteristike</h2>
           <table className="w-full max-w-xl text-sm">
             <tbody>
-              {product.karakteristike.map((k) => (
-                <tr key={k.id} className="border-b border-line">
-                  <td className="py-2 text-muted w-1/2">{k.naziv}</td>
-                  <td className="py-2">{k.vrednost}</td>
+              {product.attributes.map((attr) => (
+                <tr key={attr.id} className="border-b border-line">
+                  <td className="py-2 text-muted w-1/2">{attr.name}</td>
+                  <td className="py-2">{attr.value}</td>
                 </tr>
               ))}
             </tbody>

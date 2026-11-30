@@ -9,11 +9,11 @@ function RegisterPage() {
   const navigate = useNavigate()
 
   const [form, setForm] = useState({
-    ime: '',
-    prezime: '',
+    firstName: '',
+    lastName: '',
     email: '',
-    lozinka: '',
-    potvrda: '',
+    password: '',
+    confirmPassword: '',
   })
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
@@ -27,20 +27,20 @@ function RegisterPage() {
     const errors: Record<string, string> = {}
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-    if (form.ime.trim() === '') {
-      errors.ime = 'Unesite ime.'
+    if (form.firstName.trim() === '') {
+      errors.firstName = 'Unesite ime.'
     }
-    if (form.prezime.trim() === '') {
-      errors.prezime = 'Unesite prezime.'
+    if (form.lastName.trim() === '') {
+      errors.lastName = 'Unesite prezime.'
     }
     if (!emailRegex.test(form.email)) {
       errors.email = 'Unesite ispravan email.'
     }
-    if (form.lozinka.length < 10) {
-      errors.lozinka = 'Lozinka mora imati najmanje 10 znakova.'
+    if (form.password.length < 10) {
+      errors.password = 'Lozinka mora imati najmanje 10 znakova.'
     }
-    if (form.lozinka !== form.potvrda) {
-      errors.potvrda = 'Lozinke se ne poklapaju.'
+    if (form.password !== form.confirmPassword) {
+      errors.confirmPassword = 'Lozinke se ne poklapaju.'
     }
     return errors
   }
@@ -58,10 +58,10 @@ function RegisterPage() {
     setSending(true)
     try {
       await register({
-        ime: form.ime,
-        prezime: form.prezime,
+        firstName: form.firstName,
+        lastName: form.lastName,
         email: form.email,
-        lozinka: form.lozinka,
+        password: form.password,
       })
       navigate('/')
     } catch (err) {
@@ -83,20 +83,20 @@ function RegisterPage() {
       <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-3">
           <FormField
-            id="ime"
+            id="firstName"
             label="Ime"
             autoComplete="given-name"
-            value={form.ime}
+            value={form.firstName}
             onChange={handleChange}
-            error={fieldErrors.ime}
+            error={fieldErrors.firstName}
           />
           <FormField
-            id="prezime"
+            id="lastName"
             label="Prezime"
             autoComplete="family-name"
-            value={form.prezime}
+            value={form.lastName}
             onChange={handleChange}
-            error={fieldErrors.prezime}
+            error={fieldErrors.lastName}
           />
         </div>
         <FormField
@@ -109,22 +109,22 @@ function RegisterPage() {
           error={fieldErrors.email}
         />
         <FormField
-          id="lozinka"
+          id="password"
           label="Lozinka"
           type="password"
           autoComplete="new-password"
-          value={form.lozinka}
+          value={form.password}
           onChange={handleChange}
-          error={fieldErrors.lozinka}
+          error={fieldErrors.password}
         />
         <FormField
-          id="potvrda"
+          id="confirmPassword"
           label="Ponovite lozinku"
           type="password"
           autoComplete="new-password"
-          value={form.potvrda}
+          value={form.confirmPassword}
           onChange={handleChange}
-          error={fieldErrors.potvrda}
+          error={fieldErrors.confirmPassword}
         />
 
         {error && (

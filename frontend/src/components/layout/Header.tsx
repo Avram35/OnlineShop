@@ -25,7 +25,7 @@ function Header() {
 
           {!loading && user && (
             <>
-              <span className="text-muted">{user.ime}</span>
+              <span className="text-muted">{user.firstName}</span>
               <button onClick={logout} className="text-muted hover:text-ink">
                 Odjava
               </button>

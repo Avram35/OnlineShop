@@ -1,4 +1,4 @@
-package fin.onlineshop.auth;
+package fin.onlineshop.auth.entity;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

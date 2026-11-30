@@ -1,4 +1,4 @@
-package fin.onlineshop.auth;
+package fin.onlineshop.auth.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -11,7 +11,7 @@ import jakarta.persistence.ManyToOne;
 
 import java.time.LocalDateTime;
 
-// Tabela PasswordResetToken. Cuva se samo SHA-256 hes tokena, ne sam token.
+// Tabela PasswordResetToken. Cuva se samo SHA-256 hash tokena, ne sam token.
 @Entity
 public class PasswordResetToken {
 
@@ -30,11 +30,13 @@ public class PasswordResetToken {
 
     private boolean used;
 
-    protected PasswordResetToken() {
+    protected PasswordResetToken() 
+    {
         // za JPA
     }
 
-    public PasswordResetToken(UserAccount userAccount, String tokenHash, LocalDateTime expiresAt) {
+    public PasswordResetToken(UserAccount userAccount, String tokenHash, LocalDateTime expiresAt) 
+    {
         this.userAccount = userAccount;
         this.tokenHash = tokenHash;
         this.expiresAt = expiresAt;

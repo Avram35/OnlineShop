@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { ApiError } from '../api/client'
 import FormField from '../components/ui/FormField'
@@ -7,6 +7,7 @@ import FormField from '../components/ui/FormField'
 function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -25,7 +26,11 @@ function LoginPage() {
     setSending(true)
     try {
       await login(email, password)
-      navigate('/')
+      if (location.state && location.state.from) {
+        navigate(location.state.from)
+      } else {
+        navigate('/')
+      }
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message)

@@ -53,7 +53,12 @@ class SecurityRulesTest {
             "GET /api/cart",
             "POST /api/cart/items",
             "PATCH /api/cart/items/{id}",
-            "DELETE /api/cart/items/{id}");
+            "DELETE /api/cart/items/{id}",
+            // porudzbina gosta: gost vidi samo porudzbine iz svoje sesije (OrderControllerTest)
+            "POST /api/orders",
+            "POST /api/orders/track",
+            "GET /api/orders/{id}",
+            "POST /api/orders/{id}/cancel");
 
     @Autowired
     MockMvc mvc;

@@ -25,7 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-// Korpa gosta i kupca (POR-01) i spajanje posle prijave (POR-03).
+// Korpa gosta i kupca i spajanje posle prijave.
 // Ciju korpu menjamo odredjuje samo server: nalog iz sesije ili token iz kolacica, nikad ID iz zahteva.
 @Service
 @Transactional
@@ -54,6 +54,13 @@ public class CartService {
     public CartResponse view(CurrentUser user, HttpServletRequest request, HttpServletResponse response)
     {
         return toResponse(find(user, request, response));
+    }
+
+    // Za potvrdu kupovine (OrderService): korpa trenutnog korisnika, ili null ako je nema.
+    // Ista pravila kao svuda: spajanje posle prijave, neaktivni proizvodi ispadaju.
+    public Cart currentCart(CurrentUser user, HttpServletRequest request, HttpServletResponse response)
+    {
+        return find(user, request, response);
     }
 
     // isti proizvod drugi put: uveca se kolicina (POR-01)

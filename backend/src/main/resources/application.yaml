@@ -5,6 +5,11 @@ spring:
     url: jdbc:mariadb://db:3306/onlineshop
     username: ${DB_APP_USER}
     password: ${DB_APP_PASSWORD}
+    hikari:
+      # MariaDB 12 u REPEATABLE READ odbija UPDATE reda koji je druga transakcija upravo promenila
+      # ("Record has changed since last read"), pa bi druga istovremena kupovina dobila 500 umesto 409.
+      # U READ COMMITTED uslovni UPDATE na Stock saceka prvu kupovinu i vidi njenu rezervaciju.
+      transaction-isolation: TRANSACTION_READ_COMMITTED
   flyway:
     user: ${DB_MIGRATION_USER}
     password: ${DB_MIGRATION_PASSWORD}

@@ -14,7 +14,7 @@ function HomePage() {
       .then((data) => setCategories(data))
       .catch(() => setCategories([]))
 
-    getProducts({ q: '', categoryId: 0, minPrice: 0, maxPrice: 0, sort: 'price,desc', page: 0 })
+    getProducts({ q: '', categoryId: 0, minPrice: 0, maxPrice: 0, attributeIds: [], sort: 'price,desc', page: 0 })
       .then((data) => {
         setProducts(data.items.slice(0, 4))
         setLoading(false)

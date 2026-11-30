@@ -1,4 +1,4 @@
-package fin.onlineshop.auth;
+package fin.onlineshop.auth.entity;
 
 public enum Role {
     CUSTOMER,

@@ -27,3 +27,6 @@ server:
 shop:
   shipping-fee: 490.00
   reservation-minutes: 30
+  admin:                            # prvi administrator (AdminBootstrap), iz .env
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}

@@ -1,0 +1,96 @@
+package fin.onlineshop.auth.controller;
+
+import fin.onlineshop.auth.dto.LoginRequest;
+import fin.onlineshop.auth.dto.RegisterRequest;
+import fin.onlineshop.auth.dto.UserResponse;
+import fin.onlineshop.auth.entity.UserAccount;
+import fin.onlineshop.auth.security.CurrentUser;
+import fin.onlineshop.auth.service.AuthService;
+import fin.onlineshop.common.ApiException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+// /api/auth/register, /login, /me. Odjavu (POST /api/auth/logout) radi Spring Security (SecurityConfig).
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+    private final AuthService authService;
+    private final AuthenticationManager authenticationManager;
+    private final SecurityContextRepository securityContextRepository;
+
+    public AuthController(AuthService authService, AuthenticationManager authenticationManager,SecurityContextRepository securityContextRepository) 
+    {
+        this.authService = authService;
+        this.authenticationManager = authenticationManager;
+        this.securityContextRepository = securityContextRepository;
+    }
+
+    // Posle registracije korisnik je odmah prijavljen.
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public UserResponse register(@Valid @RequestBody RegisterRequest body, HttpServletRequest request, HttpServletResponse response)
+     {
+        UserAccount account = authService.register(body);
+        startSession(account.getEmail(), body.password(), request, response);
+        return UserResponse.of(account);
+    }
+
+    // Ista poruka za pogresnu lozinku, nepostojeci i deaktiviran nalog (da se ne otkrije koji nalozi postoje).
+    @PostMapping("/login")
+    public UserResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response)
+     {
+        CurrentUser principal = startSession(body.email(), body.password(), request, response);
+        return UserResponse.of(authService.currentAccount(principal));
+    }
+
+    // Ko je prijavljen; 401 ako niko nije
+    @GetMapping("/me")
+    public UserResponse me(@AuthenticationPrincipal CurrentUser principal)
+    {
+        if (principal == null) 
+        {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Niste prijavljeni!");
+        }
+        return UserResponse.of(authService.currentAccount(principal));
+    }
+
+    private CurrentUser startSession(String email, String password, HttpServletRequest request, HttpServletResponse response)
+    {
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(AuthService.normalizeEmail(email), password));
+        } catch (AuthenticationException e) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Pogrešan email ili lozinka!");
+        }
+
+        // nova sesija posle prijave tako da stari ID sesije vise ne vazi
+        if (request.getSession(false) != null) 
+        {
+            request.changeSessionId();
+        }
+
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(authentication);
+        SecurityContextHolder.setContext(context);
+        securityContextRepository.saveContext(context, request, response);
+
+        return (CurrentUser) authentication.getPrincipal();
+    }
+}

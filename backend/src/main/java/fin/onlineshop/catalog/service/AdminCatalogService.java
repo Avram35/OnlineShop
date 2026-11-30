@@ -35,7 +35,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 // Admin vodi katalog: proizvodi, kategorije, karakteristike, cene i zalihe.
-// Proizvod se nikad ne brise, samo deaktivira, da bio ostao u starim porudzbinama.
+// Proizvod se nikad ne brise, samo deaktivira, da bi ostao u starim porudzbinama.
 // Pristup: samo ADMIN (SecurityConfig: /api/admin/**).
 @Service
 @Transactional

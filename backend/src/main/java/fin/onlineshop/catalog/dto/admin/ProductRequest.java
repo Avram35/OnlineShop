@@ -1,4 +1,4 @@
-package fin.onlineshop.catalog.dto;
+package fin.onlineshop.catalog.dto.admin;
 
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;

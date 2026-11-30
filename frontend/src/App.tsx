@@ -7,6 +7,9 @@ import CartPage from './pages/CartPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import NotFoundPage from './pages/NotFoundPage'
+import AdminPage from './pages/AdminPage'
+import ModeratorPage from './pages/ModeratorPage'
+import RoleRoute from './components/layout/RoleRoute'
 
 function App() {
   return (
@@ -18,6 +21,12 @@ function App() {
         <Route path="/korpa" element={<CartPage />} />
         <Route path="/prijava" element={<LoginPage />} />
         <Route path="/registracija" element={<RegisterPage />} />
+        <Route element={<RoleRoute roles={['ADMIN']} />}>
+          <Route path="/admin" element={<AdminPage />} />
+        </Route>
+        <Route element={<RoleRoute roles={['MODERATOR', 'ADMIN']} />}>
+          <Route path="/moderator" element={<ModeratorPage />} />
+        </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

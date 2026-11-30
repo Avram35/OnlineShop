@@ -25,6 +25,18 @@ function Header() {
             Katalog
           </NavLink>
 
+          {!loading && user && user.role === 'ADMIN' && (
+            <NavLink to="/admin" className={getLinkClass}>
+              Admin
+            </NavLink>
+          )}
+
+          {!loading && user && (user.role === 'MODERATOR' || user.role === 'ADMIN') && (
+            <NavLink to="/moderator" className={getLinkClass}>
+              Porudžbine
+            </NavLink>
+          )}
+
           {!loading && user && (
             <>
               <span className="text-muted">{user.firstName}</span>

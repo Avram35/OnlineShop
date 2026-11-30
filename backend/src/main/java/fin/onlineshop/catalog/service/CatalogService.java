@@ -149,8 +149,9 @@ public class CatalogService {
         return new ProductDetailResponse(p.getId(), p.getCategory().getId(), p.getName(), p.getDescription(), p.getPrice(), p.getImageUrl(), available, attributes);
     }
 
-    // Dozvoljena polja za sort + id kao drugi kljuc, da se pri istoj ceni redovi ne pojave na dve strane
-    private Pageable withIdTiebreak(Pageable pageable)
+    // Dozvoljena polja za sort + id kao drugi kljuc, da se pri istoj ceni redovi ne pojave na dve strane.
+    // Koristi ga i AdminCatalogService (isti paket).
+    static Pageable withIdTiebreak(Pageable pageable)
     {
         for (Sort.Order order : pageable.getSort())
         {

@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react'
 import { addToCart, getCart, removeCartItem, updateCartItem } from '../api/cart'
 import type { Cart } from '../api/types'
+import { useAuth } from '../hooks/useAuth'
 import { CartContext } from './CartContext'
 
 function CartProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth()
   const [cart, setCart] = useState<Cart | null>(null)
 
   useEffect(() => {
     getCart()
       .then((data) => setCart(data))
       .catch(() => setCart(null))
-  }, [])
+  }, [user])
 
   let count = 0
   if (cart) {

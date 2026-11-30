@@ -48,7 +48,12 @@ class SecurityRulesTest {
             "GET /api/catalog/categories",
             "GET /api/catalog/attributes",
             "GET /api/catalog/products",
-            "GET /api/catalog/products/{id}");
+            "GET /api/catalog/products/{id}",
+            // korpa gosta: gost sme, ali vidi samo svoju korpu (CartControllerTest)
+            "GET /api/cart",
+            "POST /api/cart/items",
+            "PATCH /api/cart/items/{id}",
+            "DELETE /api/cart/items/{id}");
 
     @Autowired
     MockMvc mvc;

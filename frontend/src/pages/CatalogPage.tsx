@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { getCategories, getProducts } from '../api/catalog'
-import type { Category, Product } from '../api/types'
+import type { Category, ProductListItem } from '../api/types'
 import ProductCard from '../components/catalog/ProductCard'
 import Dropdown from '../components/ui/Dropdown'
 
@@ -9,14 +9,18 @@ function CatalogPage() {
   const [params, setParams] = useSearchParams()
 
   const q = params.get('q') || ''
-  const category = Number(params.get('category'))
+  const categoryId = Number(params.get('categoryId'))
   const minPrice = Number(params.get('minPrice'))
   const maxPrice = Number(params.get('maxPrice'))
-  const sort = params.get('sort') || 'name'
+  const sort = params.get('sort') || 'name,asc'
 
   const [categories, setCategories] = useState<Category[]>([])
-  const [products, setProducts] = useState<Product[]>([])
+  const [products, setProducts] = useState<ProductListItem[]>([])
+  const [page, setPage] = useState(0)
+  const [totalPages, setTotalPages] = useState(0)
+  const [totalItems, setTotalItems] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState('')
 
   const [minInput, setMinInput] = useState(params.get('minPrice') || '')
@@ -29,9 +33,12 @@ function CatalogPage() {
   }, [])
 
   useEffect(() => {
-    getProducts({ q: q, category: category, minPrice: minPrice, maxPrice: maxPrice, sort: sort })
+    getProducts({ q: q, categoryId: categoryId, minPrice: minPrice, maxPrice: maxPrice, sort: sort, page: 0 })
       .then((data) => {
-        setProducts(data)
+        setProducts(data.items)
+        setPage(0)
+        setTotalPages(data.totalPages)
+        setTotalItems(data.totalItems)
         setError('')
         setLoading(false)
       })
@@ -39,7 +46,26 @@ function CatalogPage() {
         setError('Proizvodi trenutno ne mogu da se učitaju.')
         setLoading(false)
       })
-  }, [q, category, minPrice, maxPrice, sort])
+  }, [q, categoryId, minPrice, maxPrice, sort])
+
+  async function loadMore() {
+    setLoadingMore(true)
+    try {
+      const data = await getProducts({
+        q: q,
+        categoryId: categoryId,
+        minPrice: minPrice,
+        maxPrice: maxPrice,
+        sort: sort,
+        page: page + 1,
+      })
+      setProducts([...products, ...data.items])
+      setPage(page + 1)
+    } catch {
+      setError('Proizvodi trenutno ne mogu da se učitaju.')
+    }
+    setLoadingMore(false)
+  }
 
   function setParam(name: string, value: string) {
     const newParams = new URLSearchParams(params)
@@ -76,14 +102,23 @@ function CatalogPage() {
   }
 
   function getCategoryClass(id: number) {
-    if (category === id) {
+    if (categoryId === id) {
       return 'font-semibold text-ink'
     }
     return 'text-muted hover:text-ink'
   }
 
-  const mainCategories = categories.filter((c) => c.parentId === null)
-  const selectedCategory = categories.find((c) => c.id === category)
+  let selectedCategory = null
+  for (const c of categories) {
+    if (c.id === categoryId) {
+      selectedCategory = c
+    }
+    for (const child of c.children) {
+      if (child.id === categoryId) {
+        selectedCategory = child
+      }
+    }
+  }
 
   return (
     <div className="grid gap-8 md:grid-cols-[220px_1fr]">
@@ -92,28 +127,26 @@ function CatalogPage() {
           <h2 className="font-semibold mb-2">Kategorije</h2>
           <ul className="flex flex-col gap-1">
             <li>
-              <button onClick={() => setParam('category', '')} className={getCategoryClass(0)}>
+              <button onClick={() => setParam('categoryId', '')} className={getCategoryClass(0)}>
                 Sve kategorije
               </button>
             </li>
-            {mainCategories.map((c) => (
+            {categories.map((c) => (
               <li key={c.id}>
-                <button onClick={() => setParam('category', String(c.id))} className={getCategoryClass(c.id)}>
+                <button onClick={() => setParam('categoryId', String(c.id))} className={getCategoryClass(c.id)}>
                   {c.name}
                 </button>
                 <ul className="ml-3 mt-1 flex flex-col gap-1">
-                  {categories
-                    .filter((sub) => sub.parentId === c.id)
-                    .map((sub) => (
-                      <li key={sub.id}>
-                        <button
-                          onClick={() => setParam('category', String(sub.id))}
-                          className={getCategoryClass(sub.id)}
-                        >
-                          {sub.name}
-                        </button>
-                      </li>
-                    ))}
+                  {c.children.map((child) => (
+                    <li key={child.id}>
+                      <button
+                        onClick={() => setParam('categoryId', String(child.id))}
+                        className={getCategoryClass(child.id)}
+                      >
+                        {child.name}
+                      </button>
+                    </li>
+                  ))}
                 </ul>
               </li>
             ))}
@@ -158,7 +191,7 @@ function CatalogPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
             <h1 className="text-2xl font-bold">{selectedCategory ? selectedCategory.name : 'Svi proizvodi'}</h1>
-            {!loading && <p className="text-sm text-muted">{products.length} proizvoda</p>}
+            {!loading && <p className="text-sm text-muted">{totalItems} proizvoda</p>}
           </div>
 
           <div className="flex items-center gap-3">
@@ -183,9 +216,9 @@ function CatalogPage() {
               value={sort}
               onChange={(value) => setParam('sort', value)}
               options={[
-                { value: 'name', label: 'Nazivu A–Š' },
-                { value: 'price_asc', label: 'Najnižoj ceni' },
-                { value: 'price_desc', label: 'Najvišoj ceni' },
+                { value: 'name,asc', label: 'Nazivu A–Š' },
+                { value: 'price,asc', label: 'Najnižoj ceni' },
+                { value: 'price,desc', label: 'Najvišoj ceni' },
               ]}
             />
           </div>
@@ -204,6 +237,18 @@ function CatalogPage() {
             {products.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
+          </div>
+        )}
+
+        {!loading && page + 1 < totalPages && (
+          <div className="text-center mt-8">
+            <button
+              onClick={loadMore}
+              disabled={loadingMore}
+              className="border border-ink rounded px-6 py-2 text-sm hover:bg-ink hover:text-white disabled:opacity-60"
+            >
+              {loadingMore ? 'Učitavanje...' : 'Prikaži još'}
+            </button>
           </div>
         )}
       </section>

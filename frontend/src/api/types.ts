@@ -11,7 +11,23 @@ export interface User {
 export interface Category {
   id: number
   name: string
-  parentId: number | null
+  children: Category[]
+}
+
+export interface ProductListItem {
+  id: number
+  name: string
+  price: number
+  imageUrl: string | null
+  available: number
+}
+
+export interface ProductList {
+  items: ProductListItem[]
+  page: number
+  size: number
+  totalItems: number
+  totalPages: number
 }
 
 export interface Attribute {

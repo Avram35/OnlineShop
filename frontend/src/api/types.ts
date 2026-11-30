@@ -36,6 +36,16 @@ export interface Attribute {
   value: string
 }
 
+export interface AttributeValue {
+  id: number
+  value: string
+}
+
+export interface AttributeGroup {
+  name: string
+  values: AttributeValue[]
+}
+
 export interface Product {
   id: number
   categoryId: number

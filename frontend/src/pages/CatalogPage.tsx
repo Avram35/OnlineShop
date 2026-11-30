@@ -1,9 +1,20 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { getCategories, getProducts } from '../api/catalog'
-import type { Category, ProductListItem } from '../api/types'
+import { getAttributes, getCategories, getProducts } from '../api/catalog'
+import type { AttributeGroup, Category, ProductListItem } from '../api/types'
 import ProductCard from '../components/catalog/ProductCard'
 import Dropdown from '../components/ui/Dropdown'
+
+function parseIds(text: string) {
+  const ids: number[] = []
+  if (text === '') {
+    return ids
+  }
+  for (const part of text.split(',')) {
+    ids.push(Number(part))
+  }
+  return ids
+}
 
 function CatalogPage() {
   const [params, setParams] = useSearchParams()
@@ -13,8 +24,11 @@ function CatalogPage() {
   const minPrice = Number(params.get('minPrice'))
   const maxPrice = Number(params.get('maxPrice'))
   const sort = params.get('sort') || 'name,asc'
+  const attributeText = params.get('attributeIds') || ''
+  const attributeIds = parseIds(attributeText)
 
   const [categories, setCategories] = useState<Category[]>([])
+  const [attributes, setAttributes] = useState<AttributeGroup[]>([])
   const [products, setProducts] = useState<ProductListItem[]>([])
   const [page, setPage] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
@@ -30,10 +44,21 @@ function CatalogPage() {
     getCategories()
       .then((data) => setCategories(data))
       .catch(() => setCategories([]))
+    getAttributes()
+      .then((data) => setAttributes(data))
+      .catch(() => setAttributes([]))
   }, [])
 
   useEffect(() => {
-    getProducts({ q: q, categoryId: categoryId, minPrice: minPrice, maxPrice: maxPrice, sort: sort, page: 0 })
+    getProducts({
+      q: q,
+      categoryId: categoryId,
+      minPrice: minPrice,
+      maxPrice: maxPrice,
+      attributeIds: parseIds(attributeText),
+      sort: sort,
+      page: 0,
+    })
       .then((data) => {
         setProducts(data.items)
         setPage(0)
@@ -46,7 +71,7 @@ function CatalogPage() {
         setError('Proizvodi trenutno ne mogu da se učitaju.')
         setLoading(false)
       })
-  }, [q, categoryId, minPrice, maxPrice, sort])
+  }, [q, categoryId, minPrice, maxPrice, attributeText, sort])
 
   async function loadMore() {
     setLoadingMore(true)
@@ -56,6 +81,7 @@ function CatalogPage() {
         categoryId: categoryId,
         minPrice: minPrice,
         maxPrice: maxPrice,
+        attributeIds: attributeIds,
         sort: sort,
         page: page + 1,
       })
@@ -92,6 +118,16 @@ function CatalogPage() {
     }
     setLoading(true)
     setParams(newParams)
+  }
+
+  function toggleAttribute(id: number) {
+    let newIds: number[]
+    if (attributeIds.includes(id)) {
+      newIds = attributeIds.filter((x) => x !== id)
+    } else {
+      newIds = [...attributeIds, id]
+    }
+    setParam('attributeIds', newIds.join(','))
   }
 
   function resetFilters() {
@@ -181,6 +217,26 @@ function CatalogPage() {
             Primeni
           </button>
         </div>
+
+        {attributes.map((group) => (
+          <div key={group.name}>
+            <h2 className="font-semibold mb-2">{group.name}</h2>
+            <ul className="flex flex-col gap-1">
+              {group.values.map((v) => (
+                <li key={v.id}>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={attributeIds.includes(v.id)}
+                      onChange={() => toggleAttribute(v.id)}
+                    />
+                    {v.value}
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
 
         <button onClick={resetFilters} className="text-left text-muted underline hover:text-ink">
           Poništi filtere

@@ -1,13 +1,18 @@
 import type { Attribute, Category, Product } from '../api/types'
 
 export const mockCategories: Category[] = [
-  { id: 1, name: 'Telefoni', parentId: null },
-  { id: 2, name: 'Laptopovi', parentId: null },
-  { id: 3, name: 'Televizori', parentId: null },
-  { id: 4, name: 'Audio', parentId: null },
-  { id: 5, name: 'Slušalice', parentId: 4 },
-  { id: 6, name: 'Zvučnici', parentId: 4 },
-  { id: 7, name: 'Oprema', parentId: null },
+  { id: 1, name: 'Telefoni', children: [] },
+  { id: 2, name: 'Laptopovi', children: [] },
+  { id: 3, name: 'Televizori', children: [] },
+  {
+    id: 4,
+    name: 'Audio',
+    children: [
+      { id: 5, name: 'Slušalice', children: [] },
+      { id: 6, name: 'Zvučnici', children: [] },
+    ],
+  },
+  { id: 7, name: 'Oprema', children: [] },
 ]
 
 function a(id: number, name: string, value: string): Attribute {

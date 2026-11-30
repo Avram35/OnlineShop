@@ -23,6 +23,8 @@ public class TestcontainersConfiguration {
 			registry.add("DB_APP_PASSWORD", db::getPassword);
 			registry.add("DB_MIGRATION_USER", db::getUsername);
 			registry.add("DB_MIGRATION_PASSWORD", db::getPassword);
+			registry.add("spring.flyway.locations", () -> "classpath:db/migration,classpath:db/seed");
+
 		};
 	}
 

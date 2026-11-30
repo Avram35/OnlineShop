@@ -1,4 +1,4 @@
-package fin.onlineshop.catalog;
+package fin.onlineshop.catalog.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

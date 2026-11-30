@@ -51,8 +51,8 @@ async function request(method: string, url: string, body?: object) {
   }
 
   if (!response.ok) {
-    const message = data && data.poruka ? data.poruka : 'Došlo je do greške. Pokušajte ponovo.'
-    const fields = data && data.polja ? data.polja : {}
+    const message = data && data.message ? data.message : 'Došlo je do greške. Pokušajte ponovo.'
+    const fields = data && data.fields ? data.fields : {}
     throw new ApiError(response.status, message, fields)
   }
 

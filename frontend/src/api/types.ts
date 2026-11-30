@@ -1,93 +1,93 @@
-export type Role = 'KUPAC' | 'MODERATOR' | 'ADMIN'
+export type Role = 'CUSTOMER' | 'MODERATOR' | 'ADMIN'
 
 export interface User {
   id: number
-  ime: string
-  prezime: string
+  firstName: string
+  lastName: string
   email: string
-  uloga: Role
+  role: Role
 }
 
 export interface Category {
   id: number
-  naziv: string
-  roditeljId: number | null
+  name: string
+  parentId: number | null
 }
 
 export interface Attribute {
   id: number
-  naziv: string
-  vrednost: string
+  name: string
+  value: string
 }
 
 export interface Product {
   id: number
-  kategorijaId: number
-  naziv: string
-  opis: string | null
-  cena: number
-  slikaUrl: string | null
-  dostupno: number
-  karakteristike: Attribute[]
+  categoryId: number
+  name: string
+  description: string | null
+  price: number
+  imageUrl: string | null
+  available: number
+  attributes: Attribute[]
 }
 
 export interface CartItem {
   id: number
-  proizvodId: number
-  naziv: string
-  slikaUrl: string | null
-  cena: number
-  kolicina: number
-  dostupno: number
-  iznos: number
+  productId: number
+  name: string
+  imageUrl: string | null
+  price: number
+  quantity: number
+  available: number
+  amount: number
 }
 
 export interface Cart {
-  stavke: CartItem[]
-  medjuzbir: number
-  dostava: number
-  ukupno: number
+  items: CartItem[]
+  subtotal: number
+  shippingFee: number
+  total: number
 }
 
-export type OrderStatus = 'KREIRANA' | 'U_OBRADI' | 'POSLATA' | 'ISPORUCENA' | 'OTKAZANA' | 'VRACENA'
+export type OrderStatus = 'CREATED' | 'PROCESSING' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED' | 'RETURNED'
 
 export interface NewOrder {
-  imePrimaoca: string
-  telefon: string
-  adresa: string
+  recipientName: string
+  phone: string
+  address: string
   email?: string
 }
 
 export interface OrderItem {
-  naziv: string
-  cena: number
-  kolicina: number
+  name: string
+  price: number
+  quantity: number
 }
 
 export interface Shipment {
-  kurir: string
-  brojPracenja: string
+  carrier: string
+  trackingNumber: string
 }
 
 export interface StatusChange {
-  izStatusa: OrderStatus | null
-  uStatus: OrderStatus
-  vreme: string
+  fromStatus: OrderStatus | null
+  toStatus: OrderStatus
+  changedAt: string
 }
 
 export interface Order {
   id: number
-  broj: string
+  number: string
   status: OrderStatus
-  kreiranaAt: string
-  imePrimaoca: string
-  telefon: string
-  adresa: string
+  createdAt: string
+  recipientName: string
+  phone: string
+  address: string
   email: string
-  stavke: OrderItem[]
-  medjuzbir: number
-  dostava: number
-  ukupno: number
-  posiljka: Shipment | null
-  istorija: StatusChange[]
+  items: OrderItem[]
+  subtotal: number
+  shippingFee: number
+  total: number
+  shipment: Shipment | null
+  history: StatusChange[]
 }

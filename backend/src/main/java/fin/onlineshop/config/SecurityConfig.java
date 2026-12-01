@@ -1,5 +1,6 @@
 package fin.onlineshop.config;
 
+import fin.onlineshop.auth.repository.UserAccountRepository;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -29,10 +30,12 @@ import java.io.IOException;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contextRepository) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contextRepository, UserAccountRepository users) throws Exception {
         http
                 // Sesija u kolacicu (JSESSIONID, HttpOnly). Prijavu radi AuthController.
                 .securityContext(context -> context.securityContextRepository(contextRepository))
+                // sesija prestaje da vazi kad se lozinka promeni ili nalog deaktivira
+                .addFilterAfter(new SessionCheckFilter(users), BasicAuthenticationFilter.class)
 
                 // CSRF za React: token u kolacicu XSRF-TOKEN (citljiv iz JS-a), nazad stize u X-XSRF-TOKEN
                 .csrf(csrf -> csrf

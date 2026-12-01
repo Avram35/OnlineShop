@@ -45,6 +45,8 @@ class SecurityRulesTest {
             "POST /api/auth/register",
             "POST /api/auth/login",
             "GET /api/auth/me",                      // sama vraca 401 kad niko nije prijavljen
+            "POST /api/auth/password-reset/request", // isti odgovor za postojeci i nepostojeci email
+            "POST /api/auth/password-reset/confirm", // bez ispravnog linka 400
             "GET /api/catalog/categories",
             "GET /api/catalog/attributes",
             "GET /api/catalog/products",

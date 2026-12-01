@@ -1,0 +1,118 @@
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { getOrder } from '../api/orders'
+import type { Order } from '../api/types'
+import { formatDate, formatPrice, formatStatus } from '../utils/format'
+
+function OrderPage() {
+  const { id } = useParams()
+  const [order, setOrder] = useState<Order | null>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    getOrder(Number(id))
+      .then((data) => setOrder(data))
+      .catch(() => setError('Porudžbina nije pronađena.'))
+  }, [id])
+
+  if (error) {
+    return (
+      <div className="text-center py-16">
+        <h1 className="text-2xl font-bold">{error}</h1>
+        <Link to="/" className="inline-block mt-6 underline">
+          Na početnu
+        </Link>
+      </div>
+    )
+  }
+
+  if (!order) {
+    return <p className="text-muted">Učitavanje...</p>
+  }
+
+  return (
+    <div className="max-w-3xl">
+      <h1 className="text-2xl font-bold">Porudžbina {order.number}</h1>
+      <p className="text-muted mt-1">Napravljena {formatDate(order.createdAt)}</p>
+
+      <p className="mt-4">
+        Status: <span className="font-semibold">{formatStatus(order.status)}</span>
+      </p>
+      {order.status === 'CREATED' && order.reservationExpiresAt && (
+        <p className="text-sm text-muted mt-1">
+          Proizvodi su rezervisani do {formatDate(order.reservationExpiresAt)}. Ako porudžbina ne bude plaćena do
+          tada, biće automatski otkazana.
+        </p>
+      )}
+
+      <div className="grid gap-6 sm:grid-cols-2 mt-6 text-sm">
+        <div className="border border-line rounded p-4">
+          <h2 className="font-semibold mb-2">Dostava</h2>
+          <p>{order.recipientName}</p>
+          <p>{order.address}</p>
+          <p>{order.phone}</p>
+          <p>{order.email}</p>
+        </div>
+
+        <div className="border border-line rounded p-4">
+          <h2 className="font-semibold mb-2">Pošiljka</h2>
+          {order.shipment ? (
+            <>
+              <p>Kurirska služba: {order.shipment.courier}</p>
+              <p>Broj za praćenje: {order.shipment.trackingNumber}</p>
+            </>
+          ) : (
+            <p className="text-muted">Porudžbina još nije poslata.</p>
+          )}
+        </div>
+      </div>
+
+      <table className="w-full text-sm border border-line mt-6">
+        <thead className="bg-surface text-left">
+          <tr>
+            <th className="p-2">Proizvod</th>
+            <th className="p-2">Cena</th>
+            <th className="p-2">Količina</th>
+            <th className="p-2 text-right">Iznos</th>
+          </tr>
+        </thead>
+        <tbody>
+          {order.items.map((item, index) => (
+            <tr key={index} className="border-t border-line">
+              <td className="p-2">{item.name}</td>
+              <td className="p-2">{formatPrice(item.price)}</td>
+              <td className="p-2">{item.quantity}</td>
+              <td className="p-2 text-right">{formatPrice(item.amount)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div className="mt-4 ml-auto max-w-xs text-sm flex flex-col gap-1">
+        <div className="flex justify-between">
+          <span className="text-muted">Proizvodi</span>
+          <span>{formatPrice(order.subtotal)}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-muted">Dostava</span>
+          <span>{formatPrice(order.shippingFee)}</span>
+        </div>
+        <div className="flex justify-between font-bold text-base">
+          <span>Ukupno</span>
+          <span>{formatPrice(order.total)}</span>
+        </div>
+      </div>
+
+      <h2 className="font-semibold mt-8 mb-2">Istorija statusa</h2>
+      <ul className="text-sm flex flex-col gap-1">
+        {order.history.map((change, index) => (
+          <li key={index}>
+            {formatDate(change.changedAt)} - {formatStatus(change.toStatus)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+export default OrderPage

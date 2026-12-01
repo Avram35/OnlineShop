@@ -4,6 +4,8 @@ import HomePage from './pages/HomePage'
 import CatalogPage from './pages/CatalogPage'
 import ProductPage from './pages/ProductPage'
 import CartPage from './pages/CartPage'
+import CheckoutPage from './pages/CheckoutPage'
+import OrderPage from './pages/OrderPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -22,6 +24,8 @@ function App() {
         <Route path="/katalog" element={<CatalogPage />} />
         <Route path="/proizvod/:id" element={<ProductPage />} />
         <Route path="/korpa" element={<CartPage />} />
+        <Route path="/porudzbina" element={<CheckoutPage />} />
+        <Route path="/porudzbina/:id" element={<OrderPage />} />
         <Route path="/prijava" element={<LoginPage />} />
         <Route path="/registracija" element={<RegisterPage />} />
         <Route element={<RoleRoute roles={['ADMIN']} />}>

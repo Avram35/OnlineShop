@@ -1,13 +1,17 @@
 package fin.onlineshop.auth;
 
 import fin.onlineshop.TestcontainersConfiguration;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -21,9 +25,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // registracija -> me -> odjava -> prijava, plus greske i CSRF.
+// Sveze okruzenje i prvi test prvi: csrf() iz spring-security-test trajno menja CSRF repozitorijum u filteru,
+// pa posle bilo kog testa koji ga koristi pravi kolacic XSRF-TOKEN vise ne bi stizao.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_CLASS)
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class AuthControllerTest {
 
     private static final String PASSWORD = "dugackaLozinka1";
@@ -61,6 +69,7 @@ class AuthControllerTest {
     }
 
     @Test
+    @Order(1)
     void firstGetSendsCsrfCookieAndAnonymousMeIs401() throws Exception 
     {
         mvc.perform(get("/api/auth/me"))

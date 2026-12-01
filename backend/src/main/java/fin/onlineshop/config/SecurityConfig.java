@@ -46,10 +46,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/catalog/**").permitAll()
                         .requestMatchers("/api/cart/**").permitAll()    // korpa gosta
                         // porudzbina gosta: kupovina, pracenje, pregled i otkazivanje; vlasnistvo proverava OrderService
-                        .requestMatchers(HttpMethod.POST, "/api/orders", "/api/orders/track", "/api/orders/*/cancel", "/api/orders/*/payment").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/orders", "/api/orders/track", "/api/orders/*/cancel", "/api/orders/*/payment", "/api/orders/*/return").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/orders/*").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/moderator/**").hasAnyRole("MODERATOR", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/moderator/**").hasAnyRole("MODERATOR", "ADMIN")   // admin sme da gleda
+                        .requestMatchers("/api/moderator/**").hasRole("MODERATOR")                            // a menja samo moderator
                         .anyRequest().authenticated())
 
                 // JSON umesto preusmeravanja na stranicu za prijavu ili prozora za lozinku

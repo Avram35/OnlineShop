@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { cancelOrder, getOrder } from '../api/orders'
 import type { Order } from '../api/types'
+import PaymentForm from '../components/order/PaymentForm'
 import { formatDate, formatPrice, formatStatus } from '../utils/format'
 
 function OrderPage() {
@@ -80,6 +81,8 @@ function OrderPage() {
         </button>
       )}
       {cancelError && <p className="text-sm text-red-600 mt-2">{cancelError}</p>}
+
+      {order.status === 'CREATED' && <PaymentForm orderId={order.id} onPaid={(data) => setOrder(data)} />}
 
       <div className="grid gap-6 sm:grid-cols-2 mt-6 text-sm">
         <div className="border border-line rounded p-4">

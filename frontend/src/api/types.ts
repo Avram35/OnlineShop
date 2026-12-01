@@ -179,3 +179,16 @@ export interface UnavailableItem {
   name: string
   available: number
 }
+
+export interface CardData {
+  number: string
+  holderName: string
+  expiryMonth: number
+  expiryYear: number
+  cvc: string
+}
+
+export interface PaymentData {
+  method: string
+  card?: CardData
+}

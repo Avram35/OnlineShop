@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { getAttributes, getCategories, getProducts } from '../api/catalog'
+import { ApiError } from '../api/client'
 import type { AttributeGroup, Category, ProductListItem } from '../api/types'
 import ProductCard from '../components/catalog/ProductCard'
 import Dropdown from '../components/ui/Dropdown'
@@ -14,6 +15,16 @@ function parseIds(text: string) {
     ids.push(Number(part))
   }
   return ids
+}
+
+function getErrorText(err: unknown) {
+  if (err instanceof ApiError) {
+    const messages = Object.values(err.fields)
+    if (messages.length > 0) {
+      return messages[0]
+    }
+  }
+  return 'Proizvodi trenutno ne mogu da se učitaju.'
 }
 
 function CatalogPage() {
@@ -39,6 +50,7 @@ function CatalogPage() {
 
   const [minInput, setMinInput] = useState(params.get('minPrice') || '')
   const [maxInput, setMaxInput] = useState(params.get('maxPrice') || '')
+  const [priceError, setPriceError] = useState('')
 
   useEffect(() => {
     getCategories()
@@ -67,11 +79,19 @@ function CatalogPage() {
         setError('')
         setLoading(false)
       })
-      .catch(() => {
-        setError('Proizvodi trenutno ne mogu da se učitaju.')
+      .catch((err) => {
+        setError(getErrorText(err))
         setLoading(false)
       })
   }, [q, categoryId, minPrice, maxPrice, attributeText, sort])
+
+  function changeParams(newParams: URLSearchParams) {
+    if (newParams.toString() === params.toString()) {
+      return
+    }
+    setLoading(true)
+    setParams(newParams)
+  }
 
   async function loadMore() {
     setLoadingMore(true)
@@ -87,8 +107,8 @@ function CatalogPage() {
       })
       setProducts([...products, ...data.items])
       setPage(page + 1)
-    } catch {
-      setError('Proizvodi trenutno ne mogu da se učitaju.')
+    } catch (err) {
+      setError(getErrorText(err))
     }
     setLoadingMore(false)
   }
@@ -100,11 +120,20 @@ function CatalogPage() {
     } else {
       newParams.set(name, value)
     }
-    setLoading(true)
-    setParams(newParams)
+    changeParams(newParams)
   }
 
   function applyPrice() {
+    setPriceError('')
+    if (Number(minInput) < 0 || Number(maxInput) < 0) {
+      setPriceError('Cena ne može biti negativna.')
+      return
+    }
+    if (minInput && maxInput && Number(minInput) > Number(maxInput)) {
+      setPriceError('Cena od ne može biti veća od cene do.')
+      return
+    }
+
     const newParams = new URLSearchParams(params)
     if (minInput) {
       newParams.set('minPrice', minInput)
@@ -116,8 +145,7 @@ function CatalogPage() {
     } else {
       newParams.delete('maxPrice')
     }
-    setLoading(true)
-    setParams(newParams)
+    changeParams(newParams)
   }
 
   function toggleAttribute(id: number) {
@@ -133,8 +161,8 @@ function CatalogPage() {
   function resetFilters() {
     setMinInput('')
     setMaxInput('')
-    setLoading(true)
-    setParams(new URLSearchParams())
+    setPriceError('')
+    changeParams(new URLSearchParams())
   }
 
   function getCategoryClass(id: number) {
@@ -210,6 +238,7 @@ function CatalogPage() {
               className="w-full border border-line rounded px-2 py-1.5"
             />
           </div>
+          {priceError && <p className="text-red-600 text-xs mt-1">{priceError}</p>}
           <button
             onClick={applyPrice}
             className="mt-2 w-full border border-ink rounded py-1.5 hover:bg-ink hover:text-white"

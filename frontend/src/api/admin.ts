@@ -37,3 +37,11 @@ export async function setProductActive(id: number, active: boolean): Promise<Adm
 export async function setStock(productId: number, quantity: number) {
   return api.put('/admin/stock/' + productId, { quantity: quantity })
 }
+
+export async function createCategory(name: string, parentId: number | null) {
+  return api.post('/admin/categories', { name: name, parentId: parentId })
+}
+
+export async function updateCategory(id: number, name: string, parentId: number | null) {
+  return api.put('/admin/categories/' + id, { name: name, parentId: parentId })
+}

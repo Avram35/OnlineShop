@@ -9,6 +9,7 @@ import RegisterPage from './pages/RegisterPage'
 import NotFoundPage from './pages/NotFoundPage'
 import AdminPage from './pages/AdminPage'
 import AdminProductPage from './pages/AdminProductPage'
+import AdminCategoriesPage from './pages/AdminCategoriesPage'
 import ModeratorPage from './pages/ModeratorPage'
 import RoleRoute from './components/layout/RoleRoute'
 
@@ -26,6 +27,7 @@ function App() {
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/admin/proizvod/novi" element={<AdminProductPage />} />
           <Route path="/admin/proizvod/:id" element={<AdminProductPage />} />
+          <Route path="/admin/kategorije" element={<AdminCategoriesPage />} />
         </Route>
         <Route element={<RoleRoute roles={['MODERATOR', 'ADMIN']} />}>
           <Route path="/moderator" element={<ModeratorPage />} />

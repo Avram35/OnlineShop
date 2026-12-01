@@ -57,6 +57,42 @@ export interface Product {
   attributes: Attribute[]
 }
 
+export interface AdminProductListItem {
+  id: number
+  name: string
+  categoryId: number
+  price: number
+  active: boolean
+  quantity: number
+  reserved: number
+  available: number
+}
+
+export interface AdminProduct {
+  id: number
+  categoryId: number
+  name: string
+  description: string | null
+  price: number
+  vatRate: number
+  imageUrl: string | null
+  active: boolean
+  quantity: number
+  reserved: number
+  available: number
+  attributes: Attribute[]
+}
+
+export interface ProductRequest {
+  categoryId: number
+  name: string
+  description: string
+  price: number
+  vatRate: number
+  imageUrl: string | null
+  attributeIds: number[]
+}
+
 export interface CartItem {
   id: number
   productId: number

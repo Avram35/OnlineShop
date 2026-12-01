@@ -1,0 +1,26 @@
+import { NavLink } from 'react-router-dom'
+
+function getLinkClass({ isActive }: { isActive: boolean }) {
+  if (isActive) {
+    return 'border-b-2 border-accent pb-2 font-medium'
+  }
+  return 'pb-2 text-muted hover:text-ink'
+}
+
+function AdminMenu() {
+  return (
+    <div className="flex gap-6 border-b border-line mb-6 text-sm">
+      <NavLink to="/admin" end className={getLinkClass}>
+        Proizvodi
+      </NavLink>
+      <NavLink to="/admin/kategorije" className={getLinkClass}>
+        Kategorije
+      </NavLink>
+      <NavLink to="/admin/karakteristike" className={getLinkClass}>
+        Karakteristike
+      </NavLink>
+    </div>
+  )
+}
+
+export default AdminMenu

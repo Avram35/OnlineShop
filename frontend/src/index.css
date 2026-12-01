@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #1c1c1e;
+  --color-muted: #6b6b70;
+  --color-line: #e4e4e7;
+  --color-surface: #f6f6f4;
+  --color-accent: #e8590c;
+  --color-accent-dark: #c2410c;
+}
+
+body {
+  background-color: white;
+  color: var(--color-ink);
+}
+
+/* Tailwind v4 dugmadima stavlja obican kursor, vracamo "rucicu" */
+button:not(:disabled),
+[role='button']:not(:disabled) {
+  cursor: pointer;
+}
+
+/* iks za brisanje u polju za pretragu (ugradjen u browser) */
+input[type='search']::-webkit-search-cancel-button {
+  cursor: pointer;
+}

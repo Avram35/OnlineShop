@@ -1,0 +1,78 @@
+export class ApiError extends Error {
+  status: number
+  fields: Record<string, string>
+
+  constructor(status: number, message: string, fields: Record<string, string>) {
+    super(message)
+    this.status = status
+    this.fields = fields
+  }
+}
+
+function getCsrfToken() {
+  const cookies = document.cookie.split('; ')
+  for (const cookie of cookies) {
+    if (cookie.startsWith('XSRF-TOKEN=')) {
+      return cookie.substring('XSRF-TOKEN='.length)
+    }
+  }
+  return ''
+}
+
+async function request(method: string, url: string, body?: object) {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  }
+
+  if (method !== 'GET') {
+    headers['X-XSRF-TOKEN'] = getCsrfToken()
+  }
+
+  let response
+  try {
+    response = await fetch('/api' + url, {
+      method: method,
+      headers: headers,
+      body: body ? JSON.stringify(body) : undefined,
+    })
+  } catch {
+    throw new ApiError(0, 'Server nije dostupan. Pokušajte ponovo.', {})
+  }
+
+  if (response.status === 204) {
+    return null
+  }
+
+  let data
+  try {
+    data = await response.json()
+  } catch {
+    data = null
+  }
+
+  if (!response.ok) {
+    const message = data && data.message ? data.message : 'Došlo je do greške. Pokušajte ponovo.'
+    const fields = data && data.fields ? data.fields : {}
+    throw new ApiError(response.status, message, fields)
+  }
+
+  return data
+}
+
+export const api = {
+  get(url: string) {
+    return request('GET', url)
+  },
+  post(url: string, body?: object) {
+    return request('POST', url, body)
+  },
+  put(url: string, body?: object) {
+    return request('PUT', url, body)
+  },
+  patch(url: string, body?: object) {
+    return request('PATCH', url, body)
+  },
+  delete(url: string) {
+    return request('DELETE', url)
+  },
+}

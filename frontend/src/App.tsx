@@ -1,0 +1,43 @@
+import { Routes, Route } from 'react-router-dom'
+import Layout from './components/layout/Layout'
+import HomePage from './pages/HomePage'
+import CatalogPage from './pages/CatalogPage'
+import ProductPage from './pages/ProductPage'
+import CartPage from './pages/CartPage'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
+import NotFoundPage from './pages/NotFoundPage'
+import AdminPage from './pages/AdminPage'
+import AdminProductPage from './pages/AdminProductPage'
+import AdminCategoriesPage from './pages/AdminCategoriesPage'
+import AdminAttributesPage from './pages/AdminAttributesPage'
+import ModeratorPage from './pages/ModeratorPage'
+import RoleRoute from './components/layout/RoleRoute'
+
+function App() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/katalog" element={<CatalogPage />} />
+        <Route path="/proizvod/:id" element={<ProductPage />} />
+        <Route path="/korpa" element={<CartPage />} />
+        <Route path="/prijava" element={<LoginPage />} />
+        <Route path="/registracija" element={<RegisterPage />} />
+        <Route element={<RoleRoute roles={['ADMIN']} />}>
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/proizvod/novi" element={<AdminProductPage />} />
+          <Route path="/admin/proizvod/:id" element={<AdminProductPage />} />
+          <Route path="/admin/kategorije" element={<AdminCategoriesPage />} />
+          <Route path="/admin/karakteristike" element={<AdminAttributesPage />} />
+        </Route>
+        <Route element={<RoleRoute roles={['MODERATOR', 'ADMIN']} />}>
+          <Route path="/moderator" element={<ModeratorPage />} />
+        </Route>
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  )
+}
+
+export default App

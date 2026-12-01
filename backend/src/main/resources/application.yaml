@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: backend
+  datasource:
+    url: jdbc:mariadb://db:3306/onlineshop
+    username: ${DB_APP_USER}
+    password: ${DB_APP_PASSWORD}
+  flyway:
+    user: ${DB_MIGRATION_USER}
+    password: ${DB_MIGRATION_PASSWORD}
+    locations: classpath:db/migration
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+      naming:
+        physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+  data:
+    web:
+      pageable:
+        max-page-size: 50
+server:
+  forward-headers-strategy: native
+  servlet:
+    session:
+      cookie: { http-only: true, secure: "${COOKIE_SECURE:true}", same-site: lax }
+shop:
+  shipping-fee: 490.00
+  reservation-minutes: 30
+  admin:                            # prvi administrator (AdminBootstrap), iz .env
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}

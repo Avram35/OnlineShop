@@ -32,6 +32,7 @@ server:
 shop:
   shipping-fee: 490.00
   reservation-minutes: 30
+  return-days: 14                   # rok za povracaj od isporuke
   payment-provider:                 # simulirani provajder placanja (payment-provider/)
     url: ${PAYMENT_PROVIDER_URL:http://localhost:8090}
   admin:                            # prvi administrator (AdminBootstrap), iz .env

@@ -34,6 +34,9 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
     @Query("select o from CustomerOrder o where o.id = :id")
     Optional<CustomerOrder> findByIdForUpdate(@Param("id") Long id);
 
+    // lista za moderatora, filter po statusu (indeks IX_CustomerOrder_Status_CreatedAt)
+    Page<CustomerOrder> findByStatus(OrderStatus status, Pageable pageable);
+
     // Istekle rezervacije (indeks IX_CustomerOrder_Status_ReservationExpiresAt)
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select o from CustomerOrder o where o.status = :status and o.reservationExpiresAt < :now order by o.id")

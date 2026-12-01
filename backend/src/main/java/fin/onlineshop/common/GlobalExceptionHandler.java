@@ -13,6 +13,7 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -45,6 +46,13 @@ public class GlobalExceptionHandler {
     // telo nije ispravan JSON
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException e) 
+    {
+        return ResponseEntity.badRequest().body(new ApiError("Neispravan zahtev!"));
+    }
+
+    // ID u putanji nije broj (/api/orders/abc) ili nepoznat status (?status=NESTO). Bez ovoga: 500 i stack trace u logu.
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException e)
     {
         return ResponseEntity.badRequest().body(new ApiError("Neispravan zahtev!"));
     }

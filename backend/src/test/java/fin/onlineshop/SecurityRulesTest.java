@@ -58,7 +58,8 @@ class SecurityRulesTest {
             "POST /api/orders",
             "POST /api/orders/track",
             "GET /api/orders/{id}",
-            "POST /api/orders/{id}/cancel");
+            "POST /api/orders/{id}/cancel",
+            "POST /api/orders/{id}/payment");
 
     @Autowired
     MockMvc mvc;

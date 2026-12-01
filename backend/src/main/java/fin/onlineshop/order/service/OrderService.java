@@ -269,7 +269,8 @@ public class OrderService {
         return guestOrderAccess.has(request, order.getId());
     }
 
-    private OrderDetailResponse toDetail(CustomerOrder o)
+    // isti JSON vraca i PaymentService posle placanja
+    public OrderDetailResponse toDetail(CustomerOrder o)
     {
         List<OrderItemResponse> items = o.getItems().stream()
                 .map(i -> new OrderItemResponse(i.getName(), i.getPrice(), i.getQuantity(), i.getAmount()))

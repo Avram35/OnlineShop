@@ -39,6 +39,9 @@ function Header() {
 
           {!loading && user && (
             <>
+              <NavLink to="/moje-porudzbine" className={getLinkClass}>
+                Moje porudžbine
+              </NavLink>
               <span className="text-muted">{user.firstName}</span>
               <button onClick={logout} className="text-muted hover:text-ink">
                 Odjava

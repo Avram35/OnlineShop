@@ -1,5 +1,5 @@
 import { api } from './client'
-import type { NewOrder, Order, OrderCreated } from './types'
+import type { NewOrder, Order, OrderCreated, OrderSummary } from './types'
 
 export async function createOrder(data: NewOrder): Promise<OrderCreated> {
   return api.post('/orders', data)
@@ -15,4 +15,16 @@ export async function cancelOrder(id: number): Promise<Order> {
 
 export async function trackOrder(number: string, email: string): Promise<Order> {
   return api.post('/orders/track', { number: number, email: email })
+}
+
+export interface OrderList {
+  items: OrderSummary[]
+  page: number
+  size: number
+  totalItems: number
+  totalPages: number
+}
+
+export async function getMyOrders(page: number): Promise<OrderList> {
+  return api.get('/orders?page=' + page + '&size=10')
 }

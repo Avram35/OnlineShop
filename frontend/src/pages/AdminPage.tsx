@@ -5,6 +5,7 @@ import { getCategories } from '../api/catalog'
 import type { AdminProductListItem, Category } from '../api/types'
 import { formatPrice } from '../utils/format'
 import AdminMenu from '../components/layout/AdminMenu'
+import Pagination from '../components/ui/Pagination'
 
 function AdminPage() {
   const [products, setProducts] = useState<AdminProductListItem[]>([])
@@ -172,27 +173,7 @@ function AdminPage() {
         </table>
       )}
 
-      {!loading && totalPages > 1 && (
-        <div className="flex items-center justify-center gap-4 mt-6 text-sm">
-          <button
-            onClick={() => goToPage(page - 1)}
-            disabled={page === 0}
-            className="border border-line rounded px-3 py-1.5 disabled:opacity-50"
-          >
-            Prethodna
-          </button>
-          <span>
-            Strana {page + 1} od {totalPages}
-          </span>
-          <button
-            onClick={() => goToPage(page + 1)}
-            disabled={page + 1 >= totalPages}
-            className="border border-line rounded px-3 py-1.5 disabled:opacity-50"
-          >
-            Sledeća
-          </button>
-        </div>
-      )}
+      {!loading && <Pagination page={page} totalPages={totalPages} onChange={goToPage} />}
     </div>
   )
 }

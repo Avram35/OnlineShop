@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { getOrder } from '../api/orders'
+import { ApiError } from '../api/client'
+import { cancelOrder, getOrder } from '../api/orders'
 import type { Order } from '../api/types'
 import { formatDate, formatPrice, formatStatus } from '../utils/format'
 
@@ -8,12 +9,36 @@ function OrderPage() {
   const { id } = useParams()
   const [order, setOrder] = useState<Order | null>(null)
   const [error, setError] = useState('')
+  const [cancelError, setCancelError] = useState('')
+  const [cancelling, setCancelling] = useState(false)
 
   useEffect(() => {
     getOrder(Number(id))
       .then((data) => setOrder(data))
       .catch(() => setError('Porudžbina nije pronađena.'))
   }, [id])
+
+  async function handleCancel() {
+    if (!order) {
+      return
+    }
+    if (!window.confirm('Da li sigurno želite da otkažete porudžbinu?')) {
+      return
+    }
+    setCancelError('')
+    setCancelling(true)
+    try {
+      const data = await cancelOrder(order.id)
+      setOrder(data)
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setCancelError(err.message)
+      } else {
+        setCancelError('Porudžbina nije otkazana.')
+      }
+    }
+    setCancelling(false)
+  }
 
   if (error) {
     return (
@@ -44,6 +69,17 @@ function OrderPage() {
           tada, biće automatski otkazana.
         </p>
       )}
+
+      {order.status === 'CREATED' && (
+        <button
+          onClick={handleCancel}
+          disabled={cancelling}
+          className="mt-3 border border-red-600 text-red-600 rounded px-4 py-1.5 text-sm hover:bg-red-50 disabled:opacity-60"
+        >
+          {cancelling ? 'Otkazivanje...' : 'Otkaži porudžbinu'}
+        </button>
+      )}
+      {cancelError && <p className="text-sm text-red-600 mt-2">{cancelError}</p>}
 
       <div className="grid gap-6 sm:grid-cols-2 mt-6 text-sm">
         <div className="border border-line rounded p-4">

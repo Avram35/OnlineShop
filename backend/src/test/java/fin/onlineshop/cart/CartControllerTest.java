@@ -110,8 +110,11 @@ class CartControllerTest {
 
         String setCookie = first.getResponse().getHeaders("Set-Cookie").stream()
                 .filter(h -> h.startsWith(COOKIE + "=")).findFirst().orElseThrow();
-        assertThat(setCookie).contains("HttpOnly", "SameSite=Lax", "Path=/api/cart", "Max-Age=2592000");
+        assertThat(setCookie).contains("HttpOnly", "SameSite=Lax", "Max-Age=2592000");
         Cookie cookie = first.getResponse().getCookie(COOKIE);
+
+        assertThat("/api/cart/items").startsWith(cookie.getPath());
+        assertThat("/api/orders").startsWith(cookie.getPath());
 
         mvc.perform(get("/api/cart").cookie(cookie))
                 .andExpect(jsonPath("$.items[*].productId", contains(14)))

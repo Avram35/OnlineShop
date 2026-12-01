@@ -59,7 +59,8 @@ class SecurityRulesTest {
             "POST /api/orders/track",
             "GET /api/orders/{id}",
             "POST /api/orders/{id}/cancel",
-            "POST /api/orders/{id}/payment");
+            "POST /api/orders/{id}/payment",
+            "POST /api/orders/{id}/return");
 
     @Autowired
     MockMvc mvc;
@@ -136,6 +137,28 @@ class SecurityRulesTest {
             }
             assertThat(status(endpoint, user("kupac@test.rs").roles("CUSTOMER"))).as(endpoint + " kao kupac").isEqualTo(403);
             assertThat(status(endpoint, user("moderator@test.rs").roles("MODERATOR"))).as(endpoint + " kao moderator").isEqualTo(403);
+        }
+    }
+
+    // Moderator: kupac ne sme ni da gleda, a admin sme da gleda, ali ne i da menja porudzbine i povracaje
+    @Test
+    void moderatorEndpointsRejectCustomerAndOnlyModeratorChanges() throws Exception
+    {
+        for (Endpoint endpoint : endpoints())
+        {
+            if (!endpoint.path().startsWith("/api/moderator/"))
+            {
+                continue;
+            }
+            assertThat(status(endpoint, user("kupac@test.rs").roles("CUSTOMER"))).as(endpoint + " kao kupac").isEqualTo(403);
+            if (!endpoint.method().equals("GET"))
+            {
+                assertThat(status(endpoint, user("admin@test.rs").roles("ADMIN"))).as(endpoint + " kao admin").isEqualTo(403);
+            }
+
+            Class<?> controller = endpoint.handler().getBeanType();
+            assertThat(controller.getSimpleName()).as(endpoint + ": moderator putanja sme samo u Moderator...Controller").startsWith("Moderator");
+            assertThat(AnnotatedElementUtils.findMergedAnnotation(controller, PreAuthorize.class)).as(controller.getSimpleName() + " nema @PreAuthorize").isNotNull();
         }
     }
 

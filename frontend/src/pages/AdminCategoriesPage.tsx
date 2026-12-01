@@ -4,6 +4,7 @@ import { getCategories } from '../api/catalog'
 import { ApiError } from '../api/client'
 import type { Category } from '../api/types'
 import FormField from '../components/ui/FormField'
+import AdminMenu from '../components/layout/AdminMenu'
 
 interface CategoryRow {
   id: number
@@ -97,6 +98,7 @@ function AdminCategoriesPage() {
 
   return (
     <div>
+      <AdminMenu />
       <h1 className="text-2xl font-bold mb-5">Kategorije</h1>
 
       <form onSubmit={handleSubmit} className="border border-line rounded p-4 mb-6 flex flex-col gap-3 max-w-md">

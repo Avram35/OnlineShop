@@ -45,3 +45,11 @@ export async function createCategory(name: string, parentId: number | null) {
 export async function updateCategory(id: number, name: string, parentId: number | null) {
   return api.put('/admin/categories/' + id, { name: name, parentId: parentId })
 }
+
+export async function createAttribute(name: string, value: string) {
+  return api.post('/admin/attributes', { name: name, value: value })
+}
+
+export async function updateAttribute(id: number, name: string, value: string) {
+  return api.put('/admin/attributes/' + id, { name: name, value: value })
+}

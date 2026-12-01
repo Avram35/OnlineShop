@@ -4,6 +4,7 @@ import { getAdminProducts, setProductActive } from '../api/admin'
 import { getCategories } from '../api/catalog'
 import type { AdminProductListItem, Category } from '../api/types'
 import { formatPrice } from '../utils/format'
+import AdminMenu from '../components/layout/AdminMenu'
 
 function AdminPage() {
   const [products, setProducts] = useState<AdminProductListItem[]>([])
@@ -86,6 +87,7 @@ function AdminPage() {
 
   return (
     <div>
+      <AdminMenu />
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <h1 className="text-2xl font-bold">Proizvodi</h1>
         <Link to="/admin/proizvod/novi" className="bg-accent hover:bg-accent-dark text-white px-4 py-2 rounded text-sm">

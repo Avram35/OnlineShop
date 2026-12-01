@@ -5,6 +5,7 @@ import { ApiError } from '../api/client'
 import type { Category } from '../api/types'
 import FormField from '../components/ui/FormField'
 import AdminMenu from '../components/layout/AdminMenu'
+import Dropdown from '../components/ui/Dropdown'
 
 interface CategoryRow {
   id: number
@@ -40,6 +41,13 @@ function AdminCategoriesPage() {
     rows.push({ id: c.id, name: c.name, parentId: null, parentName: '' })
     for (const child of c.children) {
       rows.push({ id: child.id, name: child.name, parentId: c.id, parentName: c.name })
+    }
+  }
+
+  const parentOptions = [{ value: '', label: 'Nema (glavna kategorija)' }]
+  for (const c of categories) {
+    if (c.id !== editId) {
+      parentOptions.push({ value: String(c.id), label: c.name })
     }
   }
 
@@ -105,27 +113,8 @@ function AdminCategoriesPage() {
         <h2 className="font-semibold">{editId ? 'Izmena kategorije' : 'Nova kategorija'}</h2>
         <FormField id="name" label="Naziv" value={name} onChange={(e) => setName(e.target.value)} />
         <div className="flex flex-col gap-1">
-          <label htmlFor="parentId" className="text-sm font-medium">
-            Nadkategorija
-          </label>
-          <select
-            id="parentId"
-            value={parentId}
-            onChange={(e) => setParentId(e.target.value)}
-            className="border border-line rounded px-3 py-2"
-          >
-            <option value="">Nema (glavna kategorija)</option>
-            {categories.map((c) => {
-              if (c.id === editId) {
-                return null
-              }
-              return (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              )
-            })}
-          </select>
+          <p className="text-sm font-medium">Nadkategorija</p>
+          <Dropdown full value={parentId} onChange={setParentId} options={parentOptions} />
         </div>
 
         {error && <p className="text-sm text-red-600">{error}</p>}

@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useCart } from '../../hooks/useCart'
+import UserMenu from './UserMenu'
 
 function getLinkClass({ isActive }: { isActive: boolean }) {
   if (isActive) {
@@ -27,27 +28,19 @@ function Header() {
 
           {!loading && user && user.role === 'ADMIN' && (
             <NavLink to="/admin" className={getLinkClass}>
-              Admin
+              Administracija
             </NavLink>
           )}
 
           {!loading && user && (user.role === 'MODERATOR' || user.role === 'ADMIN') && (
             <NavLink to="/moderator" className={getLinkClass}>
-              Porudžbine
+              Obrada porudžbina
             </NavLink>
           )}
 
-          {!loading && user && (
-            <>
-              <NavLink to="/moje-porudzbine" className={getLinkClass}>
-                Moje porudžbine
-              </NavLink>
-              <span className="text-muted">{user.firstName}</span>
-              <button onClick={logout} className="text-muted hover:text-ink">
-                Odjava
-              </button>
-            </>
-          )}
+          <span className="h-6 border-l border-line"></span>
+
+          {!loading && user && <UserMenu user={user} onLogout={logout} />}
 
           {!loading && !user && (
             <NavLink to="/prijava" className={getLinkClass}>

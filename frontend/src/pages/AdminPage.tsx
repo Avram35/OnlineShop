@@ -6,6 +6,7 @@ import type { AdminProductListItem, Category } from '../api/types'
 import { formatPrice } from '../utils/format'
 import AdminMenu from '../components/layout/AdminMenu'
 import Pagination from '../components/ui/Pagination'
+import Dropdown from '../components/ui/Dropdown'
 
 function AdminPage() {
   const [products, setProducts] = useState<AdminProductListItem[]>([])
@@ -112,15 +113,15 @@ function AdminPage() {
         <button onClick={handleSearch} className="border border-ink rounded px-3 py-1.5 hover:bg-ink hover:text-white">
           Traži
         </button>
-        <select
+        <Dropdown
           value={active}
-          onChange={(e) => handleActiveChange(e.target.value)}
-          className="border border-line rounded px-2 py-1.5"
-        >
-          <option value="">Svi proizvodi</option>
-          <option value="true">Samo aktivni</option>
-          <option value="false">Samo neaktivni</option>
-        </select>
+          onChange={handleActiveChange}
+          options={[
+            { value: '', label: 'Svi proizvodi' },
+            { value: 'true', label: 'Samo aktivni' },
+            { value: 'false', label: 'Samo neaktivni' },
+          ]}
+        />
       </div>
 
       {loading && <p className="text-muted">Učitavanje...</p>}
@@ -163,7 +164,7 @@ function AdminPage() {
                   <Link to={'/admin/proizvod/' + p.id} className="underline mr-3">
                     Izmeni
                   </Link>
-                  <button onClick={() => toggleActive(p)} className="text-muted underline hover:text-ink">
+                  <button onClick={() => toggleActive(p)} className="w-20 text-left text-muted underline hover:text-ink">
                     {p.active ? 'Deaktiviraj' : 'Aktiviraj'}
                   </button>
                 </td>

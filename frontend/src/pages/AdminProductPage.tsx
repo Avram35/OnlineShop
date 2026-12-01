@@ -5,6 +5,7 @@ import { getAttributes, getCategories } from '../api/catalog'
 import { ApiError } from '../api/client'
 import type { AttributeGroup, Category } from '../api/types'
 import FormField from '../components/ui/FormField'
+import Dropdown from '../components/ui/Dropdown'
 
 function AdminProductPage() {
   const { id } = useParams()
@@ -62,6 +63,14 @@ function AdminProductPage() {
         setLoading(false)
       })
   }, [id])
+
+  const categoryOptions = []
+  for (const c of categories) {
+    categoryOptions.push({ value: String(c.id), label: c.name, sub: false })
+    for (const child of c.children) {
+      categoryOptions.push({ value: String(child.id), label: child.name, sub: true })
+    }
+  }
 
   function toggleAttribute(attributeId: number) {
     if (attributeIds.includes(attributeId)) {
@@ -148,27 +157,14 @@ function AdminProductPage() {
         />
 
         <div className="flex flex-col gap-1">
-          <label htmlFor="categoryId" className="text-sm font-medium">
-            Kategorija
-          </label>
-          <select
-            id="categoryId"
+          <p className="text-sm font-medium">Kategorija</p>
+          <Dropdown
+            full
+            placeholder="Izaberite kategoriju"
             value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
-            className="border border-line rounded px-3 py-2"
-          >
-            <option value="">Izaberite kategoriju</option>
-            {categories.map((c) => (
-              <optgroup key={c.id} label={c.name}>
-                <option value={c.id}>{c.name}</option>
-                {c.children.map((child) => (
-                  <option key={child.id} value={child.id}>
-                    {child.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
+            onChange={setCategoryId}
+            options={categoryOptions}
+          />
           {fieldErrors.categoryId && <p className="text-sm text-red-600">{fieldErrors.categoryId}</p>}
         </div>
 

@@ -120,15 +120,34 @@ export interface NewOrder {
   email?: string
 }
 
+export interface OrderCreated {
+  id: number
+  number: string
+  status: OrderStatus
+  total: number
+  reservationExpiresAt: string | null
+}
+
+export interface OrderSummary {
+  id: number
+  number: string
+  status: OrderStatus
+  createdAt: string
+  total: number
+}
+
 export interface OrderItem {
   name: string
   price: number
   quantity: number
+  amount: number
 }
 
 export interface Shipment {
-  carrier: string
+  courier: string
   trackingNumber: string
+  shippedAt: string | null
+  deliveredAt: string | null
 }
 
 export interface StatusChange {
@@ -142,6 +161,7 @@ export interface Order {
   number: string
   status: OrderStatus
   createdAt: string
+  reservationExpiresAt: string | null
   recipientName: string
   phone: string
   address: string
@@ -152,4 +172,10 @@ export interface Order {
   total: number
   shipment: Shipment | null
   history: StatusChange[]
+}
+
+export interface UnavailableItem {
+  productId: number
+  name: string
+  available: number
 }

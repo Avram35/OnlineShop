@@ -1,6 +1,9 @@
+import type { UnavailableItem } from './types'
+
 export class ApiError extends Error {
   status: number
   fields: Record<string, string>
+  unavailable: UnavailableItem[] = []
 
   constructor(status: number, message: string, fields: Record<string, string>) {
     super(message)
@@ -53,7 +56,11 @@ async function request(method: string, url: string, body?: object) {
   if (!response.ok) {
     const message = data && data.message ? data.message : 'Došlo je do greške. Pokušajte ponovo.'
     const fields = data && data.fields ? data.fields : {}
-    throw new ApiError(response.status, message, fields)
+    const error = new ApiError(response.status, message, fields)
+    if (data && data.unavailable) {
+      error.unavailable = data.unavailable
+    }
+    throw error
   }
 
   return data

@@ -15,6 +15,8 @@ import fin.onlineshop.order.dto.OrderCreatedResponse;
 import fin.onlineshop.order.dto.OrderDetailResponse;
 import fin.onlineshop.order.dto.OrderItemResponse;
 import fin.onlineshop.order.dto.OrderSummary;
+import fin.onlineshop.order.dto.ReturnInfo;
+import fin.onlineshop.order.dto.ShipmentResponse;
 import fin.onlineshop.order.dto.StatusChangeResponse;
 import fin.onlineshop.order.dto.TrackRequest;
 import fin.onlineshop.order.dto.UnavailableItem;
@@ -22,6 +24,8 @@ import fin.onlineshop.order.entity.CustomerOrder;
 import fin.onlineshop.order.entity.OrderItem;
 import fin.onlineshop.order.entity.OrderStatus;
 import fin.onlineshop.order.repository.CustomerOrderRepository;
+import fin.onlineshop.shipping.repository.ReturnRequestRepository;
+import fin.onlineshop.shipping.repository.ShipmentRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
@@ -62,10 +66,13 @@ public class OrderService {
     private final StockRepository stockRepository;
     private final UserAccountRepository userAccountRepository;
     private final GuestOrderAccess guestOrderAccess;
+    private final ShipmentRepository shipmentRepository;
+    private final ReturnRequestRepository returnRequestRepository;
     private final BigDecimal shippingFee;
     private final int reservationMinutes;
 
     public OrderService(CustomerOrderRepository orderRepository, CartService cartService, StockRepository stockRepository, UserAccountRepository userAccountRepository, GuestOrderAccess guestOrderAccess,
+                        ShipmentRepository shipmentRepository, ReturnRequestRepository returnRequestRepository,
                         @Value("${shop.shipping-fee}") BigDecimal shippingFee, @Value("${shop.reservation-minutes}") int reservationMinutes)
     {
         this.orderRepository = orderRepository;
@@ -73,6 +80,8 @@ public class OrderService {
         this.stockRepository = stockRepository;
         this.userAccountRepository = userAccountRepository;
         this.guestOrderAccess = guestOrderAccess;
+        this.shipmentRepository = shipmentRepository;
+        this.returnRequestRepository = returnRequestRepository;
         this.shippingFee = shippingFee;
         this.reservationMinutes = reservationMinutes;
     }
@@ -278,8 +287,15 @@ public class OrderService {
         List<StatusChangeResponse> history = o.getHistory().stream()
                 .map(h -> new StatusChangeResponse(h.getFromStatus(), h.getToStatus(), h.getChangedAt()))
                 .toList();
+        // ISP-02: kupac vidi kurira i broj za pracenje
+        ShipmentResponse shipment = shipmentRepository.findByOrderId(o.getId())
+                .map(s -> new ShipmentResponse(s.getCourier(), s.getTrackingNumber(), s.getShippedAt(), s.getDeliveredAt()))
+                .orElse(null);
+        ReturnInfo returnInfo = returnRequestRepository.findByOrderId(o.getId())
+                .map(r -> new ReturnInfo(r.getStatus(), r.getReason(), r.getRequestedAt(), r.getProcessedAt()))
+                .orElse(null);
         return new OrderDetailResponse(o.getId(), o.getNumber(), o.getStatus(), o.getCreatedAt(), o.getReservationExpiresAt(),
                 o.getRecipientName(), o.getPhone(), o.getShippingAddress(), o.getCustomerEmail(),
-                items, o.getSubtotal(), o.getShippingFee(), o.getTotal(), null, history);
+                items, o.getSubtotal(), o.getShippingFee(), o.getTotal(), shipment, returnInfo, history);
     }
 }

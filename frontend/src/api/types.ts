@@ -171,7 +171,44 @@ export interface Order {
   shippingFee: number
   total: number
   shipment: Shipment | null
+  returnRequest: ReturnInfo | null
   history: StatusChange[]
+}
+
+export interface ReturnInfo {
+  status: string
+  reason: string
+  requestedAt: string
+  processedAt: string | null
+}
+
+export interface ModeratorOrderItem {
+  id: number
+  number: string
+  status: OrderStatus
+  createdAt: string
+  recipientName: string
+  total: number
+  paymentMethod: string | null
+  paid: boolean
+}
+
+export interface ModeratorOrder {
+  order: Order
+  paymentMethod: string | null
+  paid: boolean
+  refunded: number
+}
+
+export interface ReturnItem {
+  id: number
+  orderId: number
+  orderNumber: string
+  reason: string
+  status: string
+  requestedAt: string
+  processedAt: string | null
+  refunded: number
 }
 
 export interface UnavailableItem {

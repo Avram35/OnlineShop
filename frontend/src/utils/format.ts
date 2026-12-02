@@ -16,3 +16,16 @@ export function formatStatus(status: string) {
   if (status === 'RETURNED') return 'Vraćena'
   return status
 }
+
+export function formatReturnStatus(status: string) {
+  if (status === 'REQUESTED') return 'Na čekanju'
+  if (status === 'APPROVED') return 'Odobren'
+  if (status === 'REJECTED') return 'Odbijen'
+  return status
+}
+
+export function formatPaymentMethod(method: string | null) {
+  if (method === 'CARD') return 'Kartica'
+  if (method === 'CASH_ON_DELIVERY') return 'Pouzećem'
+  return '-'
+}

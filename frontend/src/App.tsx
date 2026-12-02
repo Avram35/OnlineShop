@@ -16,6 +16,8 @@ import AdminProductPage from './pages/AdminProductPage'
 import AdminCategoriesPage from './pages/AdminCategoriesPage'
 import AdminAttributesPage from './pages/AdminAttributesPage'
 import ModeratorPage from './pages/ModeratorPage'
+import ModeratorOrderPage from './pages/ModeratorOrderPage'
+import ModeratorReturnsPage from './pages/ModeratorReturnsPage'
 import RoleRoute from './components/layout/RoleRoute'
 
 function App() {
@@ -43,6 +45,8 @@ function App() {
         </Route>
         <Route element={<RoleRoute roles={['MODERATOR', 'ADMIN']} />}>
           <Route path="/moderator" element={<ModeratorPage />} />
+          <Route path="/moderator/porudzbina/:id" element={<ModeratorOrderPage />} />
+          <Route path="/moderator/povracaji" element={<ModeratorReturnsPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>

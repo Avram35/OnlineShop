@@ -23,3 +23,15 @@ export function logoutUser() {
 export function getCurrentUser(): Promise<User> {
   return api.get('/auth/me')
 }
+
+export function requestPasswordReset(email: string) {
+  return api.post('/auth/password-reset/request', { email: email })
+}
+
+export function confirmPasswordReset(token: string, newPassword: string) {
+  return api.post('/auth/password-reset/confirm', { token: token, newPassword: newPassword })
+}
+
+export function changePassword(currentPassword: string, newPassword: string) {
+  return api.put('/account/password', { currentPassword: currentPassword, newPassword: newPassword })
+}

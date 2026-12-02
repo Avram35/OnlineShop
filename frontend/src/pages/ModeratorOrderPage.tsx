@@ -217,6 +217,7 @@ function ModeratorOrderPage() {
                     value={courier}
                     onChange={(value) => setCourier(value)}
                     options={courierOptions}
+                    error={fieldErrors.courier !== undefined}
                   />
                   {fieldErrors.courier && <p className="text-sm text-red-600">{fieldErrors.courier}</p>}
                 </div>

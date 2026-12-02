@@ -8,3 +8,6 @@ frontend/dist/
 *.iml
 .DS_Store
 Thumbs.db
+
+# slike koje admin postavi (lokalno pokretanje); u Docker-u su u volume-u
+uploads/

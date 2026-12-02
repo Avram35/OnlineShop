@@ -27,20 +27,23 @@ function HomePage() {
 
   return (
     <div className="flex flex-col gap-14">
-      <section className="bg-surface rounded-lg px-8 py-12 md:py-16">
-        <p className="text-sm font-medium text-accent">Telefoni, laptopovi, TV i oprema</p>
-        <h1 className="text-3xl md:text-4xl font-bold mt-2 max-w-xl leading-tight">
-          Tehnika po dobrim cenama, sa dostavom na kućnu adresu
-        </h1>
-        <p className="text-muted mt-4 max-w-lg">
-          Poručite bez registracije, a platite karticom ili pouzećem kada vam kurir donese paket.
-        </p>
-        <Link
-          to="/katalog"
-          className="inline-block mt-6 bg-accent hover:bg-accent-dark text-white font-medium px-5 py-2.5 rounded"
-        >
-          Pogledaj ponudu
-        </Link>
+      <section className="bg-surface rounded-lg px-8 py-12 md:py-16 grid gap-8 md:grid-cols-2 items-center">
+        <div>
+          <p className="text-sm font-medium text-accent">Telefoni, laptopovi, TV i oprema</p>
+          <h1 className="text-3xl md:text-4xl font-bold mt-2 max-w-xl leading-tight">
+            Tehnika po dobrim cenama, sa dostavom na kućnu adresu
+          </h1>
+          <p className="text-muted mt-4 max-w-lg">
+            Poručite bez registracije, a platite karticom ili pouzećem kada vam kurir donese paket.
+          </p>
+          <Link
+            to="/katalog"
+            className="inline-block mt-6 bg-accent hover:bg-accent-dark text-white font-medium px-5 py-2.5 rounded"
+          >
+            Pogledaj ponudu
+          </Link>
+        </div>
+        <img src="/hero.svg" alt="Laptop, telefon i slušalice" className="w-full max-w-md mx-auto" />
       </section>
 
       <section>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { trackOrder } from '../api/orders'
 import FormField from '../components/ui/FormField'
@@ -61,6 +61,14 @@ function TrackOrderPage() {
           {sending ? 'Traženje...' : 'Pronađi porudžbinu'}
         </button>
       </form>
+
+      <p className="text-sm text-muted mt-6">
+        Poručili ste sa nalogom?{' '}
+        <Link to="/prijava" className="text-ink underline">
+          Prijavite se
+        </Link>{' '}
+        i porudžbinu pronađite u delu Moje porudžbine.
+      </p>
     </div>
   )
 }

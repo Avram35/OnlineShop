@@ -13,9 +13,10 @@ interface DropdownProps {
   options: Option[]
   onChange: (value: string) => void
   full?: boolean
+  error?: boolean
 }
 
-function Dropdown({ label, placeholder, value, options, onChange, full }: DropdownProps) {
+function Dropdown({ label, placeholder, value, options, onChange, full, error }: DropdownProps) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -46,7 +47,12 @@ function Dropdown({ label, placeholder, value, options, onChange, full }: Dropdo
     }
   }, [])
 
-  let buttonClass = 'flex items-center gap-2 border border-line rounded bg-white hover:border-ink'
+  let buttonClass = 'flex items-center gap-2 border rounded bg-white hover:border-ink'
+  if (error) {
+    buttonClass += ' border-red-500'
+  } else {
+    buttonClass += ' border-line'
+  }
   let listClass = 'absolute mt-1 bg-white border border-line rounded-lg shadow-lg py-1 z-10 max-h-72 overflow-y-auto'
   if (full) {
     buttonClass += ' w-full justify-between px-3 py-2 text-base'

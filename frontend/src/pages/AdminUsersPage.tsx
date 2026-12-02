@@ -3,6 +3,8 @@ import { changeUserRole, getUsers, setUserActive } from '../api/admin'
 import { ApiError } from '../api/client'
 import type { AdminUser } from '../api/types'
 import AdminMenu from '../components/layout/AdminMenu'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
+import type { ConfirmRequest } from '../components/ui/ConfirmDialog'
 import Dropdown from '../components/ui/Dropdown'
 import Pagination from '../components/ui/Pagination'
 import { useAuth } from '../hooks/useAuth'
@@ -26,6 +28,7 @@ function AdminUsersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [actionError, setActionError] = useState('')
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
 
   useEffect(() => {
     getUsers(search, role, active, page)
@@ -93,15 +96,39 @@ function AdminUsersPage() {
     }
   }
 
-  async function handleRoleChange(target: AdminUser, newRole: string) {
+  function askRoleChange(target: AdminUser, newRole: string) {
     if (newRole === target.role) {
       return
     }
-    const question =
-      'Promeniti ulogu za ' + target.firstName + ' ' + target.lastName + ' u ' + formatRole(newRole) + '?'
-    if (!window.confirm(question)) {
-      return
+    setConfirm({
+      title: 'Promena uloge',
+      message:
+        'Promeniti ulogu za ' + target.firstName + ' ' + target.lastName + ' u ' + formatRole(newRole) + '?',
+      confirmText: 'Promeni ulogu',
+      action: () => changeRole(target, newRole),
+    })
+  }
+
+  function askToggleActive(target: AdminUser) {
+    if (target.active) {
+      setConfirm({
+        title: 'Blokiranje naloga',
+        message: 'Blokirati nalog ' + target.email + '? Korisnik će odmah biti odjavljen.',
+        confirmText: 'Blokiraj',
+        danger: true,
+        action: () => toggleActive(target),
+      })
+    } else {
+      setConfirm({
+        title: 'Aktiviranje naloga',
+        message: 'Ponovo aktivirati nalog ' + target.email + '?',
+        confirmText: 'Aktiviraj',
+        action: () => toggleActive(target),
+      })
     }
+  }
+
+  async function changeRole(target: AdminUser, newRole: string) {
     setActionError('')
     try {
       const data = await changeUserRole(target.id, newRole)
@@ -112,13 +139,6 @@ function AdminUsersPage() {
   }
 
   async function toggleActive(target: AdminUser) {
-    let question = 'Blokirati nalog ' + target.email + '? Korisnik će odmah biti odjavljen.'
-    if (!target.active) {
-      question = 'Ponovo aktivirati nalog ' + target.email + '?'
-    }
-    if (!window.confirm(question)) {
-      return
-    }
     setActionError('')
     try {
       const data = await setUserActive(target.id, !target.active)
@@ -194,7 +214,7 @@ function AdminUsersPage() {
                 </td>
                 <td className="p-2">{u.email}</td>
                 <td className="p-2">
-                  <Dropdown value={u.role} onChange={(value) => handleRoleChange(u, value)} options={roleOptions} />
+                  <Dropdown value={u.role} onChange={(value) => askRoleChange(u, value)} options={roleOptions} />
                 </td>
                 <td className="p-2">
                   {u.active ? (
@@ -204,7 +224,7 @@ function AdminUsersPage() {
                   )}
                 </td>
                 <td className="p-2 text-right">
-                  <button onClick={() => toggleActive(u)} className="text-muted underline hover:text-ink">
+                  <button onClick={() => askToggleActive(u)} className="text-muted underline hover:text-ink">
                     {u.active ? 'Blokiraj' : 'Aktiviraj'}
                   </button>
                 </td>
@@ -215,6 +235,8 @@ function AdminUsersPage() {
       )}
 
       {!loading && <Pagination page={page} totalPages={totalPages} onChange={goToPage} />}
+
+      {confirm && <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />}
     </div>
   )
 }

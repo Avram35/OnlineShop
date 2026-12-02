@@ -63,15 +63,29 @@ function AdminReportsPage() {
   let totalRefunded = 0
   let totalNet = 0
   let totalOrders = 0
-  let maxNet = 0
+  let maxPaid = 0
   for (const row of sales) {
     totalPaid += row.paid
     totalRefunded += row.refunded
     totalNet += row.net
     totalOrders += row.orders
-    if (row.net > maxNet) {
-      maxNet = row.net
+    if (row.paid > maxPaid) {
+      maxPaid = row.paid
     }
+  }
+
+  function getWidth(amount: number) {
+    if (maxPaid === 0) {
+      return '0%'
+    }
+    return (amount / maxPaid) * 100 + '%'
+  }
+
+  function getRefundedWidth(row: SalesRow) {
+    if (row.paid === 0) {
+      return '0%'
+    }
+    return (row.refunded / row.paid) * 100 + '%'
   }
 
   return (
@@ -139,19 +153,38 @@ function AdminReportsPage() {
           </div>
 
           <div className="border border-line rounded-lg p-4 mb-8">
-            <h2 className="font-semibold mb-4">Prodaja po mesecima</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2 className="font-semibold">Prodaja po mesecima</h2>
+              <div className="flex gap-4 text-xs text-muted">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-3 h-3 rounded-sm bg-accent"></span>
+                  Naplaćeno
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-3 h-3 rounded-sm bg-gray-400"></span>
+                  Vraćeno kupcima
+                </span>
+              </div>
+            </div>
             {sales.length === 0 && <p className="text-sm text-muted">Nema podataka za izabrani period.</p>}
             <ul className="flex flex-col gap-2 text-sm">
               {sales.map((row) => (
-                <li key={row.month} className="grid grid-cols-[80px_1fr_130px] items-center gap-3">
+                <li key={row.month} className="grid grid-cols-[80px_1fr_150px] items-center gap-3">
                   <span className="text-muted">{formatMonth(row.month)}</span>
                   <div className="h-5 bg-surface rounded">
                     <div
-                      className="h-5 bg-accent rounded"
-                      style={{ width: maxNet > 0 ? (row.net / maxNet) * 100 + '%' : '0%' }}
-                    ></div>
+                      className="h-5 bg-accent rounded flex justify-end overflow-hidden"
+                      style={{ width: getWidth(row.paid) }}
+                    >
+                      <div className="h-5 bg-gray-400" style={{ width: getRefundedWidth(row) }}></div>
+                    </div>
                   </div>
-                  <span className="text-right">{formatPrice(row.net)}</span>
+                  <span className="text-right">
+                    {formatPrice(row.paid)}
+                    {row.refunded > 0 && (
+                      <span className="block text-xs text-muted">vraćeno {formatPrice(row.refunded)}</span>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>

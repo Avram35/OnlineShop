@@ -28,6 +28,13 @@ async function request(method: string, url: string, body?: object) {
   }
 
   if (method !== 'GET') {
+    if (getCsrfToken() === '') {
+      try {
+        await fetch('/api/auth/me')
+      } catch {
+        throw new ApiError(0, 'Server nije dostupan. Pokušajte ponovo.', {})
+      }
+    }
     headers['X-XSRF-TOKEN'] = getCsrfToken()
   }
 

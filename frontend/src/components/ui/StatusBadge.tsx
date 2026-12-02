@@ -16,6 +16,8 @@ function StatusBadge({ status }: StatusBadgeProps) {
     color = 'bg-green-100 text-green-800'
   } else if (status === 'CANCELLED') {
     color = 'bg-red-100 text-red-700'
+  } else if (status === 'RETURNED') {
+    color = 'bg-orange-100 text-orange-800'
   }
 
   return (

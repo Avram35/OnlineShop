@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { getModeratorOrder, markCashPaid, markDelivered, shipOrder } from '../api/moderator'
 import type { ModeratorOrder } from '../api/types'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
+import type { ConfirmRequest } from '../components/ui/ConfirmDialog'
 import Dropdown from '../components/ui/Dropdown'
 import FormField from '../components/ui/FormField'
 import StatusBadge from '../components/ui/StatusBadge'
@@ -21,6 +23,7 @@ function ModeratorOrderPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [actionError, setActionError] = useState('')
   const [sending, setSending] = useState(false)
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
 
   useEffect(() => {
     getModeratorOrder(Number(id))
@@ -63,10 +66,25 @@ function ModeratorOrderPage() {
     setSending(false)
   }
 
+  function askDelivered() {
+    setConfirm({
+      title: 'Isporuka',
+      message: 'Da li je kurir predao porudžbinu kupcu?',
+      confirmText: 'Označi kao isporučenu',
+      action: handleDelivered,
+    })
+  }
+
+  function askCashPaid() {
+    setConfirm({
+      title: 'Naplata pouzećem',
+      message: 'Da li je kurir naplatio iznos od kupca? Porudžbina će biti označena kao plaćena.',
+      confirmText: 'Upiši naplatu',
+      action: handleCashPaid,
+    })
+  }
+
   async function handleDelivered() {
-    if (!window.confirm('Da li je porudžbina isporučena kupcu?')) {
-      return
-    }
     setActionError('')
     setSending(true)
     try {
@@ -79,9 +97,6 @@ function ModeratorOrderPage() {
   }
 
   async function handleCashPaid() {
-    if (!window.confirm('Da li je kurir naplatio pouzeće?')) {
-      return
-    }
     setActionError('')
     setSending(true)
     try {
@@ -224,7 +239,7 @@ function ModeratorOrderPage() {
 
             {canEdit && canDeliver && (
               <button
-                onClick={handleDelivered}
+                onClick={askDelivered}
                 disabled={sending}
                 className="w-full bg-accent hover:bg-accent-dark text-white py-2 rounded disabled:opacity-60"
               >
@@ -234,7 +249,7 @@ function ModeratorOrderPage() {
 
             {canEdit && canCash && (
               <button
-                onClick={handleCashPaid}
+                onClick={askCashPaid}
                 disabled={sending}
                 className="w-full mt-2 border border-ink rounded py-2 hover:bg-ink hover:text-white disabled:opacity-60"
               >
@@ -288,6 +303,8 @@ function ModeratorOrderPage() {
           )}
         </aside>
       </div>
+
+      {confirm && <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />}
     </div>
   )
 }

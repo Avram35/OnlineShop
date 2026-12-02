@@ -5,6 +5,8 @@ import { cancelOrder, getOrder } from '../api/orders'
 import type { Order } from '../api/types'
 import PaymentForm from '../components/order/PaymentForm'
 import ReturnSection from '../components/order/ReturnSection'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
+import type { ConfirmRequest } from '../components/ui/ConfirmDialog'
 import { formatDate, formatPrice, formatStatus } from '../utils/format'
 
 function OrderPage() {
@@ -13,6 +15,7 @@ function OrderPage() {
   const [error, setError] = useState('')
   const [cancelError, setCancelError] = useState('')
   const [cancelling, setCancelling] = useState(false)
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
 
   useEffect(() => {
     getOrder(Number(id))
@@ -20,11 +23,18 @@ function OrderPage() {
       .catch(() => setError('Porudžbina nije pronađena.'))
   }, [id])
 
+  function askCancel() {
+    setConfirm({
+      title: 'Otkazivanje porudžbine',
+      message: 'Da li sigurno želite da otkažete porudžbinu? Rezervisani proizvodi biće vraćeni u ponudu.',
+      confirmText: 'Otkaži porudžbinu',
+      danger: true,
+      action: handleCancel,
+    })
+  }
+
   async function handleCancel() {
     if (!order) {
-      return
-    }
-    if (!window.confirm('Da li sigurno želite da otkažete porudžbinu?')) {
       return
     }
     setCancelError('')
@@ -74,7 +84,7 @@ function OrderPage() {
 
       {order.status === 'CREATED' && (
         <button
-          onClick={handleCancel}
+          onClick={askCancel}
           disabled={cancelling}
           className="mt-3 border border-red-600 text-red-600 rounded px-4 py-1.5 text-sm hover:bg-red-50 disabled:opacity-60"
         >
@@ -153,6 +163,8 @@ function OrderPage() {
           </li>
         ))}
       </ul>
+
+      {confirm && <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />}
     </div>
   )
 }

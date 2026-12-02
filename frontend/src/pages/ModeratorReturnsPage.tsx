@@ -4,6 +4,8 @@ import { ApiError } from '../api/client'
 import { approveReturn, getReturns, rejectReturn } from '../api/moderator'
 import type { ReturnItem } from '../api/types'
 import ModeratorMenu from '../components/layout/ModeratorMenu'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
+import type { ConfirmRequest } from '../components/ui/ConfirmDialog'
 import Dropdown from '../components/ui/Dropdown'
 import Pagination from '../components/ui/Pagination'
 import ReturnBadge from '../components/ui/ReturnBadge'
@@ -19,6 +21,7 @@ function ModeratorReturnsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [actionError, setActionError] = useState('')
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
 
   useEffect(() => {
     getReturns(status, page)
@@ -48,15 +51,26 @@ function ModeratorReturnsPage() {
     setPage(newPage)
   }
 
-  async function decide(item: ReturnItem, approve: boolean) {
-    let question = 'Da li sigurno odbijate povraćaj za porudžbinu ' + item.orderNumber + '?'
+  function askDecide(item: ReturnItem, approve: boolean) {
     if (approve) {
-      question = 'Da li sigurno odobravate povraćaj za porudžbinu ' + item.orderNumber + '? Novac će biti vraćen kupcu.'
+      setConfirm({
+        title: 'Odobravanje povraćaja',
+        message: 'Odobriti povraćaj za porudžbinu ' + item.orderNumber + '? Novac će biti vraćen kupcu.',
+        confirmText: 'Odobri',
+        action: () => decide(item, true),
+      })
+    } else {
+      setConfirm({
+        title: 'Odbijanje povraćaja',
+        message: 'Odbiti povraćaj za porudžbinu ' + item.orderNumber + '?',
+        confirmText: 'Odbij',
+        danger: true,
+        action: () => decide(item, false),
+      })
     }
-    if (!window.confirm(question)) {
-      return
-    }
+  }
 
+  async function decide(item: ReturnItem, approve: boolean) {
     setActionError('')
     try {
       let data
@@ -144,13 +158,13 @@ function ModeratorReturnsPage() {
                     {canEdit && item.status === 'REQUESTED' && (
                       <>
                         <button
-                          onClick={() => decide(item, true)}
+                          onClick={() => askDecide(item, true)}
                           className="bg-accent hover:bg-accent-dark text-white rounded px-3 py-1 mr-2"
                         >
                           Odobri
                         </button>
                         <button
-                          onClick={() => decide(item, false)}
+                          onClick={() => askDecide(item, false)}
                           className="border border-line rounded px-3 py-1 hover:border-ink"
                         >
                           Odbij
@@ -166,6 +180,8 @@ function ModeratorReturnsPage() {
       )}
 
       {!loading && <Pagination page={page} totalPages={totalPages} onChange={goToPage} />}
+
+      {confirm && <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />}
     </div>
   )
 }

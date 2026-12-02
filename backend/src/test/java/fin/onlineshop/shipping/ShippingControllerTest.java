@@ -224,7 +224,7 @@ class ShippingControllerTest {
 
     // ---------- povracaj i refundacija ----------
 
-    // povracaj u roku -> odobren -> roba na zalihi, novac vracen, porudzbina RETURNED
+    // povracaj u roku -> odobren (nista se ne vraca dok roba ne stigne) -> roba primljena -> zaliha, novac, RETURNED
     @Test
     void approvedReturnRestocksAndRefunds() throws Exception
     {
@@ -249,20 +249,48 @@ class ShippingControllerTest {
                 .andReturn();
         Number returnId = JsonPath.<java.util.List<Number>>read(list.getResponse().getContentAsString(), "$.items[?(@.orderId == " + order.id() + ")].id").getFirst();
 
-        // odobreno
+        // roba jos nije odobrena -> ne moze da se primi
+        mvc.perform(moderatorPost("/api/moderator/returns/" + returnId + "/received", moderator))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Roba može da se primi samo za odobren povraćaj!"));
+
+        // odobreno: kupac salje robu, zaliha i novac jos ne
         mvc.perform(moderatorPost("/api/moderator/returns/" + returnId + "/approve", moderator))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPROVED"))
                 .andExpect(jsonPath("$.processedAt").exists())
+                .andExpect(jsonPath("$.receivedAt").doesNotExist())
+                .andExpect(jsonPath("$.refunded").value(0));
+        assertThat(stock("Quantity", 16)).isEqualTo(12);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM Refund r JOIN Payment p ON p.Id = r.PaymentId WHERE p.CustomerOrderId = ?", Integer.class, order.id()))
+                .isZero();
+        mvc.perform(get("/api/orders/" + order.id()).session(order.session()))
+                .andExpect(jsonPath("$.status").value("DELIVERED"))
+                .andExpect(jsonPath("$.returnRequest.status").value("APPROVED"));
+        mvc.perform(get("/api/moderator/returns").param("status", "APPROVED").session(moderator))
+                .andExpect(jsonPath("$.items[*].id", hasItem(returnId.intValue())));
+
+        // drugi put odobren: vec odluceno
+        mvc.perform(moderatorPost("/api/moderator/returns/" + returnId + "/approve", moderator))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("O ovom zahtevu je već odlučeno!"));
+
+        // roba stigla
+        mvc.perform(moderatorPost("/api/moderator/returns/" + returnId + "/received", moderator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RECEIVED"))
+                .andExpect(jsonPath("$.receivedAt").exists())
                 .andExpect(jsonPath("$.refunded").value(28470.0));         // 2 x 13990 + 490
         assertThat(stock("Quantity", 16)).isEqualTo(14);
-
         mvc.perform(get("/api/orders/" + order.id()).session(order.session()))
                 .andExpect(jsonPath("$.status").value("RETURNED"))
-                .andExpect(jsonPath("$.returnRequest.status").value("APPROVED"));
+                .andExpect(jsonPath("$.returnRequest.status").value("RECEIVED"))
+                .andExpect(jsonPath("$.returnRequest.receivedAt").exists());
 
-        // drugi put: vec odluceno, nista se ne vraca dvaput
-        mvc.perform(moderatorPost("/api/moderator/returns/" + returnId + "/approve", moderator))
+        // drugi put primljena, ili odbijena posle prijema: nista se ne vraca dvaput
+        mvc.perform(moderatorPost("/api/moderator/returns/" + returnId + "/received", moderator))
+                .andExpect(status().isConflict());
+        mvc.perform(moderatorPost("/api/moderator/returns/" + returnId + "/reject", moderator))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("O ovom zahtevu je već odlučeno!"));
         assertThat(stock("Quantity", 16)).isEqualTo(14);
@@ -297,6 +325,8 @@ class ShippingControllerTest {
         Long returnId = jdbc.queryForObject("SELECT Id FROM ReturnRequest WHERE CustomerOrderId = ?", Long.class, order.id());
 
         mvc.perform(moderatorPost("/api/moderator/returns/" + returnId + "/approve", moderator))
+                .andExpect(status().isOk());
+        mvc.perform(moderatorPost("/api/moderator/returns/" + returnId + "/received", moderator))
                 .andExpect(jsonPath("$.refunded").value(3470.0));
         assertThat(jdbc.queryForObject("SELECT SUM(Amount) FROM Refund WHERE PaymentId = ?", BigDecimal.class, paymentId))
                 .isEqualByComparingTo("3470.00");
@@ -317,6 +347,35 @@ class ShippingControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REJECTED"))
                 .andExpect(jsonPath("$.refunded").value(0));
+        mvc.perform(get("/api/orders/" + order.id()).session(order.session()))
+                .andExpect(jsonPath("$.status").value("DELIVERED"))
+                .andExpect(jsonPath("$.returnRequest.status").value("REJECTED"));
+        assertThat(stock("Quantity", 17)).isEqualTo(39);
+    }
+
+    // odobren, ali paket nije stigao -> moderator ga odbije; roba i novac ostaju, primanje vise nije moguce
+    @Test
+    void approvedReturnCanStillBeRejected() throws Exception
+    {
+        MockHttpSession moderator = staff("MODERATOR");
+        MockHttpSession admin = staff("ADMIN");
+        Placed order = paidOrder(17, 1);
+        shipAndDeliver(order.id(), moderator);
+        mvc.perform(json(post("/api/orders/" + order.id() + "/return"), "{\"reason\":\"Stigla je pogresna boja.\"}").session(order.session()));
+        Long returnId = jdbc.queryForObject("SELECT Id FROM ReturnRequest WHERE CustomerOrderId = ?", Long.class, order.id());
+        mvc.perform(moderatorPost("/api/moderator/returns/" + returnId + "/approve", moderator))
+                .andExpect(status().isOk());
+
+        // admin vidi, ali ne prima robu
+        mvc.perform(moderatorPost("/api/moderator/returns/" + returnId + "/received", admin))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(moderatorPost("/api/moderator/returns/" + returnId + "/reject", moderator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REJECTED"))
+                .andExpect(jsonPath("$.refunded").value(0));
+        mvc.perform(moderatorPost("/api/moderator/returns/" + returnId + "/received", moderator))
+                .andExpect(status().isConflict());
         mvc.perform(get("/api/orders/" + order.id()).session(order.session()))
                 .andExpect(jsonPath("$.status").value("DELIVERED"))
                 .andExpect(jsonPath("$.returnRequest.status").value("REJECTED"));
@@ -356,6 +415,8 @@ class ShippingControllerTest {
 
         // nepostojeci zahtev
         mvc.perform(moderatorPost("/api/moderator/returns/99999999/approve", moderator))
+                .andExpect(status().isNotFound());
+        mvc.perform(moderatorPost("/api/moderator/returns/99999999/received", moderator))
                 .andExpect(status().isNotFound());
     }
 }

@@ -292,7 +292,7 @@ public class OrderService {
                 .map(s -> new ShipmentResponse(s.getCourier(), s.getTrackingNumber(), s.getShippedAt(), s.getDeliveredAt()))
                 .orElse(null);
         ReturnInfo returnInfo = returnRequestRepository.findByOrderId(o.getId())
-                .map(r -> new ReturnInfo(r.getStatus(), r.getReason(), r.getRequestedAt(), r.getProcessedAt()))
+                .map(r -> new ReturnInfo(r.getStatus(), r.getReason(), r.getRequestedAt(), r.getProcessedAt(), r.getReceivedAt()))
                 .orElse(null);
         return new OrderDetailResponse(o.getId(), o.getNumber(), o.getStatus(), o.getCreatedAt(), o.getReservationExpiresAt(),
                 o.getRecipientName(), o.getPhone(), o.getShippingAddress(), o.getCustomerEmail(),

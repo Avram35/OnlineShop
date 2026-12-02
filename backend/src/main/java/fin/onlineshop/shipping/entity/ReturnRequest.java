@@ -44,6 +44,8 @@ public class ReturnRequest {
 
     private LocalDateTime processedAt;
 
+    private LocalDateTime receivedAt;     // kad je roba stigla (samo RECEIVED)
+
     protected ReturnRequest() {
         // za JPA
     }
@@ -60,6 +62,13 @@ public class ReturnRequest {
         this.processedAt = LocalDateTime.now();
     }
 
+    // roba stigla; ko je primio vidi se u istoriji porudzbine
+    public void markReceived()
+    {
+        this.status = ReturnStatus.RECEIVED;
+        this.receivedAt = LocalDateTime.now();
+    }
+
     public Long getId() { return id; }
 
     public CustomerOrder getOrder() { return order; }
@@ -73,4 +82,6 @@ public class ReturnRequest {
     public LocalDateTime getRequestedAt() { return requestedAt; }
 
     public LocalDateTime getProcessedAt() { return processedAt; }
+
+    public LocalDateTime getReceivedAt() { return receivedAt; }
 }

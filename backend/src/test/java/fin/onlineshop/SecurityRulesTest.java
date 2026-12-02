@@ -51,6 +51,7 @@ class SecurityRulesTest {
             "GET /api/catalog/attributes",
             "GET /api/catalog/products",
             "GET /api/catalog/products/{id}",
+            "GET /api/catalog/images/{name}",        // samo nasa UUID imena, inace 404
             // korpa gosta: gost sme, ali vidi samo svoju korpu (CartControllerTest)
             "GET /api/cart",
             "POST /api/cart/items",

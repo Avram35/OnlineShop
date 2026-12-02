@@ -69,6 +69,13 @@ function UserMenu({ user, onLogout }: UserMenuProps) {
           >
             Moje porudžbine
           </Link>
+          <Link
+            to="/promena-lozinke"
+            onClick={() => setOpen(false)}
+            className="block px-4 py-2 text-ink hover:bg-surface"
+          >
+            Promena lozinke
+          </Link>
           <button
             type="button"
             onClick={handleLogout}

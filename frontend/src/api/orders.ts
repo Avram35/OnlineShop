@@ -17,6 +17,10 @@ export async function payOrder(id: number, data: PaymentData): Promise<Order> {
   return api.post('/orders/' + id + '/payment', data)
 }
 
+export async function requestReturn(id: number, reason: string): Promise<Order> {
+  return api.post('/orders/' + id + '/return', { reason: reason })
+}
+
 export async function trackOrder(number: string, email: string): Promise<Order> {
   return api.post('/orders/track', { number: number, email: email })
 }

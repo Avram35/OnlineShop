@@ -18,6 +18,7 @@ import AdminPage from './pages/AdminPage'
 import AdminProductPage from './pages/AdminProductPage'
 import AdminCategoriesPage from './pages/AdminCategoriesPage'
 import AdminAttributesPage from './pages/AdminAttributesPage'
+import AdminUsersPage from './pages/AdminUsersPage'
 import ModeratorPage from './pages/ModeratorPage'
 import ModeratorOrderPage from './pages/ModeratorOrderPage'
 import ModeratorReturnsPage from './pages/ModeratorReturnsPage'
@@ -48,6 +49,7 @@ function App() {
           <Route path="/admin/proizvod/:id" element={<AdminProductPage />} />
           <Route path="/admin/kategorije" element={<AdminCategoriesPage />} />
           <Route path="/admin/karakteristike" element={<AdminAttributesPage />} />
+          <Route path="/admin/korisnici" element={<AdminUsersPage />} />
         </Route>
         <Route element={<RoleRoute roles={['MODERATOR', 'ADMIN']} />}>
           <Route path="/moderator" element={<ModeratorPage />} />

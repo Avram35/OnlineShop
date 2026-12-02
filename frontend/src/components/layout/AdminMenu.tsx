@@ -19,6 +19,9 @@ function AdminMenu() {
       <NavLink to="/admin/karakteristike" className={getLinkClass}>
         Karakteristike
       </NavLink>
+      <NavLink to="/admin/korisnici" className={getLinkClass}>
+        Korisnici
+      </NavLink>
     </div>
   )
 }

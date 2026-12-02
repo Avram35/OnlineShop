@@ -17,6 +17,18 @@ export function formatStatus(status: string) {
   return status
 }
 
+export function formatRole(role: string) {
+  if (role === 'ADMIN') return 'Administrator'
+  if (role === 'MODERATOR') return 'Moderator'
+  return 'Kupac'
+}
+
+export function formatMonth(month: string) {
+  const names = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'avg', 'sep', 'okt', 'nov', 'dec']
+  const parts = month.split('-')
+  return names[Number(parts[1]) - 1] + ' ' + parts[0]
+}
+
 export function formatReturnStatus(status: string) {
   if (status === 'REQUESTED') return 'Na čekanju'
   if (status === 'APPROVED') return 'Odobren'

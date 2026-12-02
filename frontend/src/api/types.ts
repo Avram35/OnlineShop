@@ -217,6 +217,39 @@ export interface UnavailableItem {
   available: number
 }
 
+export interface AdminUser {
+  id: number
+  firstName: string
+  lastName: string
+  email: string
+  role: Role
+  active: boolean
+}
+
+export interface SalesRow {
+  month: string
+  paid: number
+  refunded: number
+  net: number
+  orders: number
+}
+
+export interface ProductSalesRow {
+  productId: number
+  name: string
+  quantity: number
+  revenue: number
+}
+
+export interface CustomerRow {
+  userId: number
+  firstName: string
+  lastName: string
+  email: string
+  orders: number
+  spent: number
+}
+
 export interface CardData {
   number: string
   holderName: string

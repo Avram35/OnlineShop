@@ -1,5 +1,13 @@
 import { api } from './client'
-import type { AdminProduct, AdminProductListItem, ProductRequest } from './types'
+import type {
+  AdminProduct,
+  AdminProductListItem,
+  AdminUser,
+  CustomerRow,
+  ProductRequest,
+  ProductSalesRow,
+  SalesRow,
+} from './types'
 
 export interface AdminProductList {
   items: AdminProductListItem[]
@@ -52,4 +60,49 @@ export async function createAttribute(name: string, value: string) {
 
 export async function updateAttribute(id: number, name: string, value: string) {
   return api.put('/admin/attributes/' + id, { name: name, value: value })
+}
+
+export interface AdminUserList {
+  items: AdminUser[]
+  page: number
+  size: number
+  totalItems: number
+  totalPages: number
+}
+
+export async function getUsers(q: string, role: string, active: string, page: number): Promise<AdminUserList> {
+  const params = new URLSearchParams()
+  if (q) params.set('q', q)
+  if (role) params.set('role', role)
+  if (active) params.set('active', active)
+  params.set('page', String(page))
+  params.set('size', '20')
+  return api.get('/admin/users?' + params.toString())
+}
+
+export async function changeUserRole(id: number, role: string): Promise<AdminUser> {
+  return api.put('/admin/users/' + id + '/role', { role: role })
+}
+
+export async function setUserActive(id: number, active: boolean): Promise<AdminUser> {
+  return api.put('/admin/users/' + id + '/active', { active: active })
+}
+
+function reportParams(from: string, to: string) {
+  const params = new URLSearchParams()
+  if (from) params.set('from', from)
+  if (to) params.set('to', to)
+  return params.toString()
+}
+
+export async function getSalesReport(from: string, to: string): Promise<SalesRow[]> {
+  return api.get('/admin/reports/sales?' + reportParams(from, to))
+}
+
+export async function getProductsReport(from: string, to: string): Promise<ProductSalesRow[]> {
+  return api.get('/admin/reports/products?' + reportParams(from, to) + '&limit=10')
+}
+
+export async function getCustomersReport(from: string, to: string): Promise<CustomerRow[]> {
+  return api.get('/admin/reports/customers?' + reportParams(from, to) + '&limit=10')
 }

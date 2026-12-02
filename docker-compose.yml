@@ -24,6 +24,9 @@ services:
       SPRING_PROFILES_ACTIVE: dev
       PAYMENT_PROVIDER_URL: http://payment-provider:8090
       FRONTEND_URL: http://localhost:3000   # adresa u linku za novu lozinku
+      UPLOAD_DIR: /app/uploads              # slike proizvoda, u volume-u da prezive novi kontejner
+    volumes:
+      - uploads:/app/uploads
     depends_on:
       db: { condition: service_healthy }
       payment-provider: { condition: service_started }
@@ -36,3 +39,4 @@ services:
 
 volumes:
   dbdata:
+  uploads:

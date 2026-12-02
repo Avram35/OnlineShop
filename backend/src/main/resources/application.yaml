@@ -20,6 +20,10 @@ spring:
       ddl-auto: validate
       naming:
         physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+  servlet:
+    multipart:                      # upload slike proizvoda; preko ovoga -> 400 fields.file
+      max-file-size: 2MB
+      max-request-size: 3MB
   data:
     web:
       pageable:
@@ -32,6 +36,7 @@ server:
 shop:
   shipping-fee: 490.00
   reservation-minutes: 30
+  upload-dir: ${UPLOAD_DIR:uploads}  # slike proizvoda u <upload-dir>/products, van koda; u bazi samo putanja
   return-days: 14                   # rok za povracaj od isporuke
   password-reset-minutes: 60        # koliko vazi link za novu lozinku
   frontend-url: ${FRONTEND_URL:http://localhost:5173}   # pocetak linka za novu lozinku (nikad iz zahteva)

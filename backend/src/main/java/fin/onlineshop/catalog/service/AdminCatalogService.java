@@ -24,6 +24,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.Comparator;
@@ -47,9 +50,12 @@ public class AdminCatalogService {
     private final AttributeRepository attributeRepository;
     private final ProductRepository productRepository;
     private final StockRepository stockRepository;
+    private final ProductImageStorage imageStorage;
 
-    public AdminCatalogService(CategoryRepository categoryRepository, AttributeRepository attributeRepository, ProductRepository productRepository, StockRepository stockRepository)
+    public AdminCatalogService(CategoryRepository categoryRepository, AttributeRepository attributeRepository, ProductRepository productRepository, StockRepository stockRepository,
+                               ProductImageStorage imageStorage)
     {
+        this.imageStorage = imageStorage;
         this.categoryRepository = categoryRepository;
         this.attributeRepository = attributeRepository;
         this.productRepository = productRepository;
@@ -116,12 +122,52 @@ public class AdminCatalogService {
         return toResponse(product);
     }
 
-    // zajednicko za dodavanje i izmenu
+    // ---------- slika ----------
+
+    // Novi fajl se upise pre baze. Posle commit-a se brise stari fajl, a ako baza pukne, brise se novi.
+    public AdminProductResponse uploadImage(Long id, MultipartFile file)
+    {
+        Product product = lockProduct(id);
+        String oldUrl = product.getImageUrl();
+        String newName = imageStorage.save(file);
+        afterTransaction(() -> imageStorage.deleteByUrl(oldUrl), () -> imageStorage.delete(newName));
+
+        product.setImageUrl(ProductImageStorage.URL_PREFIX + newName);
+        return toResponse(product);
+    }
+
+    public AdminProductResponse deleteImage(Long id)
+    {
+        Product product = lockProduct(id);
+        String oldUrl = product.getImageUrl();
+        afterTransaction(() -> imageStorage.deleteByUrl(oldUrl), () -> { });
+
+        product.setImageUrl(null);
+        return toResponse(product);
+    }
+
+    private Product lockProduct(Long id)
+    {
+        return productRepository.findForUpdate(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Proizvod ne postoji!"));
+    }
+
+    private static void afterTransaction(Runnable onCommit, Runnable onRollback)
+    {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status)
+            {
+                (status == STATUS_COMMITTED ? onCommit : onRollback).run();
+            }
+        });
+    }
+
+    // zajednicko za dodavanje i izmenu (slika se menja samo kroz upload, pa je izmena proizvoda ne brise)
     private void fill(Product product, ProductRequest body)
     {
         product.setDescription(blankToNull(body.description()));
         product.setVatRate(body.vatRate() == null ? DEFAULT_VAT_RATE : body.vatRate());
-        product.setImageUrl(blankToNull(body.imageUrl()));
 
         Set<Integer> requested = body.attributeIds() == null ? Set.of() : new HashSet<>(body.attributeIds());
         List<Attribute> attributes = attributeRepository.findAllById(requested);

@@ -94,6 +94,7 @@ class AdminCatalogControllerTest {
                 .andExpect(jsonPath("$.vatRate").value(20.0))
                 .andExpect(jsonPath("$.active").value(true))
                 .andExpect(jsonPath("$.quantity").value(0))
+                .andExpect(jsonPath("$.imageUrl").doesNotExist())         // poslat imageUrl se ignorise, slika ide kroz upload
                 .andExpect(jsonPath("$.attributes[*].value", contains("Srebrna", "16 GB")));
 
         mvc.perform(get("/api/catalog/products/" + id))
@@ -136,7 +137,7 @@ class AdminCatalogControllerTest {
                 .andExpect(jsonPath("$.fields.name").value("Unesite naziv!"))
                 .andExpect(jsonPath("$.fields.price").value("Cena ne može biti negativna!"))
                 .andExpect(jsonPath("$.fields.vatRate").exists())
-                .andExpect(jsonPath("$.fields.imageUrl").exists());
+                .andExpect(jsonPath("$.fields.imageUrl").doesNotExist());      // imageUrl se vise ne prima (slika ide kroz upload)
 
         mvc.perform(json(post("/api/admin/products"), """
                         {"categoryId":999,"name":"X","price":1}

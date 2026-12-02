@@ -43,6 +43,14 @@ public class ModeratorReturnController {
         return returnService.approve(user, id);
     }
 
+    // roba iz odobrenog povracaja stigla: zaliha, refundacija, porudzbina RETURNED
+    @PreAuthorize("hasRole('MODERATOR')")
+    @PostMapping("/{id}/received")
+    public ReturnResponse received(@AuthenticationPrincipal CurrentUser user, @PathVariable Long id)
+    {
+        return returnService.received(user, id);
+    }
+
     @PreAuthorize("hasRole('MODERATOR')")
     @PostMapping("/{id}/reject")
     public ReturnResponse reject(@AuthenticationPrincipal CurrentUser user, @PathVariable Long id)

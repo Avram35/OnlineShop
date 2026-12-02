@@ -36,7 +36,8 @@ import java.time.LocalDateTime;
 import java.util.Comparator;
 
 // Povracaj: kupac trazi u roku od 14 dana od isporuke, moderator odobri ili odbije.
-// Odobren: roba nazad na zalihu, refundacija , porudzbina RETURNED. Odbijen: porudzbina ostaje DELIVERED.
+// Odobren: kupac salje robu, porudzbina ostaje DELIVERED. Roba primljena: zaliha, refundacija, porudzbina RETURNED.
+// Odbijen (i posle odobrenja, npr. paket nije stigao): porudzbina ostaje DELIVERED.
 @Service
 @Transactional
 public class ReturnService {
@@ -104,21 +105,34 @@ public class ReturnService {
         return page.map(r -> toResponse(r, refundedFor(r.getOrder())));
     }
 
-    // roba na zalihama, refundacija ostatka uplate, DELIVERED -> RETURNED
+    // samo odluka: kupac sada salje robu; zaliha i novac se ne diraju dok roba ne stigne
     public ReturnResponse approve(CurrentUser moderator, Long returnId)
     {
-        ReturnRequest returnRequest = lockPending(returnId);
+        ReturnRequest returnRequest = lock(returnId, ReturnStatus.REQUESTED);
+        returnRequest.decide(ReturnStatus.APPROVED, account(moderator));
+        return toResponse(returnRequest, BigDecimal.ZERO);
+    }
+
+    // roba stigla: na zalihu, refundacija ostatka uplate, DELIVERED -> RETURNED
+    public ReturnResponse received(CurrentUser moderator, Long returnId)
+    {
+        ReturnRequest returnRequest = returnRepository.findByIdForUpdate(returnId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Zahtev za povraćaj ne postoji!"));
+        if (returnRequest.getStatus() != ReturnStatus.APPROVED)
+        {
+            throw new ApiException(HttpStatus.CONFLICT, "Roba može da se primi samo za odobren povraćaj!");
+        }
         CustomerOrder order = orderRepository.findByIdForUpdate(returnRequest.getOrder().getId()).orElseThrow();
         UserAccount account = account(moderator);
 
-        order.changeStatus(OrderStatus.RETURNED, account, "Povraćaj odobren");
+        order.changeStatus(OrderStatus.RETURNED, account, "Roba iz povraćaja primljena");
 
         order.getItems().stream()
                 .sorted(Comparator.comparing(OrderItem::getProductId))
                 .forEach(item -> stockRepository.restock(item.getProductId(), item.getQuantity()));
 
         // Refundacija: za svako uspesno placanje vrati ono sto jos nije vraceno. Placanje je zakljucano,
-        // pa dva istovremena odobravanja ne mogu zajedno da vrate vise od uplacenog.
+        // pa dva istovremena prijema ne mogu zajedno da vrate vise od uplacenog.
         for (Payment payment : paymentRepository.findSuccessfulForUpdate(order.getId()))
         {
             BigDecimal remaining = payment.getAmount().subtract(refundRepository.sumByPaymentId(payment.getId()));
@@ -128,25 +142,26 @@ public class ReturnService {
             }
         }
 
-        returnRequest.decide(ReturnStatus.APPROVED, account);
+        returnRequest.markReceived();
         return toResponse(returnRequest, refundedFor(order));
     }
 
-    // porudzbina ostaje DELIVERED
+    // iz REQUESTED ili APPROVED (npr. paket nije stigao ili je ostecen); porudzbina ostaje DELIVERED
     public ReturnResponse reject(CurrentUser moderator, Long returnId)
     {
-        ReturnRequest returnRequest = lockPending(returnId);
+        ReturnRequest returnRequest = lock(returnId, ReturnStatus.REQUESTED, ReturnStatus.APPROVED);
         returnRequest.decide(ReturnStatus.REJECTED, account(moderator));
         return toResponse(returnRequest, BigDecimal.ZERO);
     }
 
     // ---------- pomocno ----------
 
-    private ReturnRequest lockPending(Long returnId)
+    // zakljuca zahtev (dva moderatora ne odlucuju istovremeno) i proveri da je u dozvoljenom statusu
+    private ReturnRequest lock(Long returnId, ReturnStatus... allowed)
     {
         ReturnRequest returnRequest = returnRepository.findByIdForUpdate(returnId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Zahtev za povraćaj ne postoji!"));
-        if (returnRequest.getStatus() != ReturnStatus.REQUESTED)
+        if (!java.util.List.of(allowed).contains(returnRequest.getStatus()))
         {
             throw new ApiException(HttpStatus.CONFLICT, "O ovom zahtevu je već odlučeno!");
         }
@@ -167,6 +182,6 @@ public class ReturnService {
 
     private static ReturnResponse toResponse(ReturnRequest r, BigDecimal refunded)
     {
-        return new ReturnResponse(r.getId(), r.getOrder().getId(), r.getOrder().getNumber(), r.getReason(), r.getStatus(), r.getRequestedAt(), r.getProcessedAt(), refunded);
+        return new ReturnResponse(r.getId(), r.getOrder().getId(), r.getOrder().getNumber(), r.getReason(), r.getStatus(), r.getRequestedAt(), r.getProcessedAt(), r.getReceivedAt(), refunded);
     }
 }

@@ -40,9 +40,10 @@ function ChangePasswordPage() {
       setPassword('')
       setPassword2('')
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message)
+      if (err instanceof ApiError && Object.keys(err.fields).length > 0) {
         setFieldErrors(err.fields)
+      } else if (err instanceof ApiError) {
+        setError(err.message)
       } else {
         setError('Došlo je do greške.')
       }

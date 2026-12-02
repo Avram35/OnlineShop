@@ -6,18 +6,9 @@ import type { ReturnItem } from '../api/types'
 import ModeratorMenu from '../components/layout/ModeratorMenu'
 import Dropdown from '../components/ui/Dropdown'
 import Pagination from '../components/ui/Pagination'
+import ReturnBadge from '../components/ui/ReturnBadge'
 import { useAuth } from '../hooks/useAuth'
-import { formatDate, formatPrice, formatReturnStatus } from '../utils/format'
-
-function getReturnClass(status: string) {
-  if (status === 'APPROVED') {
-    return 'bg-green-100 text-green-800'
-  }
-  if (status === 'REJECTED') {
-    return 'bg-red-100 text-red-700'
-  }
-  return 'bg-yellow-100 text-yellow-800'
-}
+import { formatDate, formatPrice } from '../utils/format'
 
 function ModeratorReturnsPage() {
   const { user } = useAuth()
@@ -144,14 +135,7 @@ function ModeratorReturnsPage() {
                   <td className="px-4 py-3 max-w-xs">{item.reason}</td>
                   <td className="px-4 py-3 text-muted whitespace-nowrap">{formatDate(item.requestedAt)}</td>
                   <td className="px-4 py-3">
-                    <span
-                      className={
-                        'inline-block rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ' +
-                        getReturnClass(item.status)
-                      }
-                    >
-                      {formatReturnStatus(item.status)}
-                    </span>
+                    <ReturnBadge status={item.status} />
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     {item.status === 'APPROVED' ? formatPrice(item.refunded) : '-'}

@@ -2,12 +2,17 @@ services:
   db:
     image: mariadb:12.3
     environment:
-      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Upisite DB_ROOT_PASSWORD u .env}
       MARIADB_DATABASE: onlineshop
+      # db/init/01-db-users.sh pravi ova dva korisnika (samo pri prvom podizanju)
+      DB_MIGRATION_USER: ${DB_MIGRATION_USER:?Upisite DB_MIGRATION_USER u .env}
+      DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD:?Upisite DB_MIGRATION_PASSWORD u .env}
+      DB_APP_USER: ${DB_APP_USER:?Upisite DB_APP_USER u .env}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Upisite DB_APP_PASSWORD u .env}
     volumes:
       - ./db/init:/docker-entrypoint-initdb.d:ro
       - dbdata:/var/lib/mysql
-    ports: ["3306:3306"]         
+    ports: ["127.0.0.1:3306:3306"]   # samo sa ovog racunara (Run and Debug), ne iz mreze
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
@@ -15,7 +20,7 @@ services:
 
   payment-provider:
     build: ./payment-provider
-    ports: ["8090:8090"]
+    ports: ["127.0.0.1:8090:8090"]   # samo za Run and Debug; backend u Docker-u ide preko mreze kontejnera
 
   backend:
     build: ./backend
@@ -30,12 +35,12 @@ services:
     depends_on:
       db: { condition: service_healthy }
       payment-provider: { condition: service_started }
-    ports: ["8080:8080"]
+    ports: ["127.0.0.1:8080:8080"]   # samo za probu; sajt ide preko frontenda (nginx -> /api)
 
   frontend:
-    build: ./frontend             
+    build: ./frontend
     depends_on: [backend]
-    ports: ["3000:80"]
+    ports: ["3000:8080"]             # sajt: http://localhost:3000
 
 volumes:
   dbdata:

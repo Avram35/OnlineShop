@@ -1,11 +1,23 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { createProduct, getAdminProduct, setStock, updateProduct } from '../api/admin'
+import {
+  createProduct,
+  deleteProductImage,
+  getAdminProduct,
+  setStock,
+  updateProduct,
+  uploadProductImage,
+} from '../api/admin'
 import { getAttributes, getCategories } from '../api/catalog'
 import { ApiError } from '../api/client'
 import type { AttributeGroup, Category } from '../api/types'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
+import type { ConfirmRequest } from '../components/ui/ConfirmDialog'
 import FormField from '../components/ui/FormField'
 import Dropdown from '../components/ui/Dropdown'
+
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const MAX_IMAGE_SIZE = 2 * 1024 * 1024
 
 function AdminProductPage() {
   const { id } = useParams()
@@ -28,6 +40,9 @@ function AdminProductPage() {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [uploading, setUploading] = useState(false)
+  const [imageError, setImageError] = useState('')
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null)
 
   useEffect(() => {
     getCategories()
@@ -80,6 +95,62 @@ function AdminProductPage() {
     }
   }
 
+  function showImageError(err: unknown) {
+    if (err instanceof ApiError) {
+      setImageError(err.fields.file || err.message)
+    } else {
+      setImageError('Slika nije sačuvana. Pokušajte ponovo.')
+    }
+  }
+
+  async function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files ? e.target.files[0] : undefined
+    e.target.value = ''
+    if (!file) {
+      return
+    }
+    if (!IMAGE_TYPES.includes(file.type)) {
+      setImageError('Dozvoljene su samo JPG, PNG i WebP slike.')
+      return
+    }
+    if (file.size > MAX_IMAGE_SIZE) {
+      setImageError('Slika može imati najviše 2 MB.')
+      return
+    }
+
+    setImageError('')
+    setUploading(true)
+    try {
+      const product = await uploadProductImage(Number(id), file)
+      setImageUrl(product.imageUrl || '')
+    } catch (err) {
+      showImageError(err)
+    }
+    setUploading(false)
+  }
+
+  function askDeleteImage() {
+    setConfirm({
+      title: 'Uklanjanje slike',
+      message: 'Ukloniti sliku ovog proizvoda?',
+      confirmText: 'Ukloni',
+      danger: true,
+      action: handleDeleteImage,
+    })
+  }
+
+  async function handleDeleteImage() {
+    setImageError('')
+    setUploading(true)
+    try {
+      await deleteProductImage(Number(id))
+      setImageUrl('')
+    } catch (err) {
+      showImageError(err)
+    }
+    setUploading(false)
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
@@ -108,7 +179,6 @@ function AdminProductPage() {
       description: description.trim(),
       price: Number(price),
       vatRate: Number(vatRate),
-      imageUrl: imageUrl.trim() === '' ? null : imageUrl.trim(),
       attributeIds: attributeIds,
     }
 
@@ -122,7 +192,11 @@ function AdminProductPage() {
         await updateProduct(productId, data)
       }
       await setStock(productId, Number(quantity))
-      navigate('/admin')
+      if (isNew) {
+        navigate('/admin/proizvod/' + productId)
+      } else {
+        navigate('/admin')
+      }
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message)
@@ -195,13 +269,45 @@ function AdminProductPage() {
           />
         </div>
 
-        <FormField
-          id="imageUrl"
-          label="Adresa slike"
-          value={imageUrl}
-          onChange={(e) => setImageUrl(e.target.value)}
-          error={fieldErrors.imageUrl}
-        />
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-medium">Slika</p>
+          {isNew && <p className="text-sm text-muted">Sliku možete dodati kada sačuvate proizvod.</p>}
+          {!isNew && (
+            <div className="flex items-start gap-4">
+              <div className="w-32 h-32 border border-line rounded bg-surface flex items-center justify-center overflow-hidden">
+                {imageUrl ? (
+                  <img src={imageUrl} alt={name} className="w-full h-full object-contain" />
+                ) : (
+                  <span className="text-xs text-muted">Nema slike</span>
+                )}
+              </div>
+              <div className="flex flex-col gap-2 text-sm">
+                <label className="border border-ink rounded px-3 py-1.5 text-center cursor-pointer hover:bg-ink hover:text-white">
+                  {uploading ? 'Čuvanje...' : imageUrl ? 'Promeni sliku' : 'Izaberi sliku'}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleImageChange}
+                    disabled={uploading}
+                    className="hidden"
+                  />
+                </label>
+                {imageUrl && (
+                  <button
+                    type="button"
+                    onClick={askDeleteImage}
+                    disabled={uploading}
+                    className="text-red-600 underline text-left"
+                  >
+                    Ukloni sliku
+                  </button>
+                )}
+                <p className="text-xs text-muted">JPG, PNG ili WebP, najviše 2 MB.</p>
+                {imageError && <p className="text-red-600">{imageError}</p>}
+              </div>
+            </div>
+          )}
+        </div>
 
         <div className="flex flex-col gap-1">
           <label htmlFor="description" className="text-sm font-medium">
@@ -246,6 +352,8 @@ function AdminProductPage() {
           {sending ? 'Čuvanje...' : 'Sačuvaj'}
         </button>
       </form>
+
+      {confirm && <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />}
     </div>
   )
 }

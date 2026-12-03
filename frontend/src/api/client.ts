@@ -23,8 +23,14 @@ function getCsrfToken() {
 }
 
 async function request(method: string, url: string, body?: object) {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+  const headers: Record<string, string> = {}
+
+  let requestBody: BodyInit | undefined = undefined
+  if (body instanceof FormData) {
+    requestBody = body
+  } else if (body) {
+    headers['Content-Type'] = 'application/json'
+    requestBody = JSON.stringify(body)
   }
 
   if (method !== 'GET') {
@@ -43,7 +49,7 @@ async function request(method: string, url: string, body?: object) {
     response = await fetch('/api' + url, {
       method: method,
       headers: headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: requestBody,
     })
   } catch {
     throw new ApiError(0, 'Server nije dostupan. Pokušajte ponovo.', {})

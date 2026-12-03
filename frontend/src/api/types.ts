@@ -89,7 +89,6 @@ export interface ProductRequest {
   description: string
   price: number
   vatRate: number
-  imageUrl: string | null
   attributeIds: number[]
 }
 

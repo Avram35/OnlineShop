@@ -10,7 +10,7 @@ function ProductCard({ product }: { product: ProductListItem }) {
       to={'/proizvod/' + product.id}
       className="group border border-line rounded-lg overflow-hidden flex flex-col hover:border-ink transition-colors"
     >
-      <div className="aspect-[4/3] bg-surface flex items-center justify-center">
+      <div className="aspect-[4/3] min-h-0 overflow-hidden bg-surface flex items-center justify-center">
         {product.imageUrl ? (
           <img src={product.imageUrl} alt={product.name} className="h-full w-full object-contain p-4" />
         ) : (

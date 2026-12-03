@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
-import { approveReturn, getReturns, rejectReturn } from '../api/moderator'
+import { approveReturn, getReturns, receiveReturn, rejectReturn } from '../api/moderator'
 import type { ReturnItem } from '../api/types'
 import ModeratorMenu from '../components/layout/ModeratorMenu'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
@@ -51,33 +51,50 @@ function ModeratorReturnsPage() {
     setPage(newPage)
   }
 
-  function askDecide(item: ReturnItem, approve: boolean) {
-    if (approve) {
-      setConfirm({
-        title: 'Odobravanje povraćaja',
-        message: 'Odobriti povraćaj za porudžbinu ' + item.orderNumber + '? Novac će biti vraćen kupcu.',
-        confirmText: 'Odobri',
-        action: () => decide(item, true),
-      })
-    } else {
-      setConfirm({
-        title: 'Odbijanje povraćaja',
-        message: 'Odbiti povraćaj za porudžbinu ' + item.orderNumber + '?',
-        confirmText: 'Odbij',
-        danger: true,
-        action: () => decide(item, false),
-      })
-    }
+  function askApprove(item: ReturnItem) {
+    setConfirm({
+      title: 'Odobravanje povraćaja',
+      message:
+        'Odobriti povraćaj za porudžbinu ' +
+        item.orderNumber +
+        '? Kupac zatim šalje robu, a novac se vraća kada roba stigne.',
+      confirmText: 'Odobri',
+      action: () => decide(item, 'approve'),
+    })
   }
 
-  async function decide(item: ReturnItem, approve: boolean) {
+  function askReject(item: ReturnItem) {
+    setConfirm({
+      title: 'Odbijanje povraćaja',
+      message: 'Odbiti povraćaj za porudžbinu ' + item.orderNumber + '?',
+      confirmText: 'Odbij',
+      danger: true,
+      action: () => decide(item, 'reject'),
+    })
+  }
+
+  function askReceive(item: ReturnItem) {
+    setConfirm({
+      title: 'Prijem robe',
+      message:
+        'Da li je roba za porudžbinu ' +
+        item.orderNumber +
+        ' stigla? Biće vraćena na zalihu, a kupcu će biti vraćen novac.',
+      confirmText: 'Roba primljena',
+      action: () => decide(item, 'receive'),
+    })
+  }
+
+  async function decide(item: ReturnItem, action: string) {
     setActionError('')
     try {
       let data
-      if (approve) {
+      if (action === 'approve') {
         data = await approveReturn(item.id)
-      } else {
+      } else if (action === 'reject') {
         data = await rejectReturn(item.id)
+      } else {
+        data = await receiveReturn(item.id)
       }
       const newList = []
       for (const r of returns) {
@@ -111,7 +128,8 @@ function ModeratorReturnsPage() {
           options={[
             { value: '', label: 'Svi zahtevi' },
             { value: 'REQUESTED', label: 'Na čekanju' },
-            { value: 'APPROVED', label: 'Odobreni' },
+            { value: 'APPROVED', label: 'Čeka robu' },
+            { value: 'RECEIVED', label: 'Roba primljena' },
             { value: 'REJECTED', label: 'Odbijeni' },
           ]}
         />
@@ -152,24 +170,32 @@ function ModeratorReturnsPage() {
                     <ReturnBadge status={item.status} />
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
-                    {item.status === 'APPROVED' ? formatPrice(item.refunded) : '-'}
+                    {item.status === 'RECEIVED' ? formatPrice(item.refunded) : '-'}
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     {canEdit && item.status === 'REQUESTED' && (
                       <>
                         <button
-                          onClick={() => askDecide(item, true)}
+                          onClick={() => askApprove(item)}
                           className="bg-accent hover:bg-accent-dark text-white rounded px-3 py-1 mr-2"
                         >
                           Odobri
                         </button>
                         <button
-                          onClick={() => askDecide(item, false)}
+                          onClick={() => askReject(item)}
                           className="border border-line rounded px-3 py-1 hover:border-ink"
                         >
                           Odbij
                         </button>
                       </>
+                    )}
+                    {canEdit && item.status === 'APPROVED' && (
+                      <button
+                        onClick={() => askReceive(item)}
+                        className="bg-accent hover:bg-accent-dark text-white rounded px-3 py-1"
+                      >
+                        Roba primljena
+                      </button>
                     )}
                   </td>
                 </tr>

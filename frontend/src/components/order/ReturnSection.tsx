@@ -56,11 +56,19 @@ function ReturnSection({ order, onChange }: ReturnSectionProps) {
         {order.returnRequest.processedAt && (
           <p className="text-muted">Obrađen {formatDate(order.returnRequest.processedAt)}</p>
         )}
+        {order.returnRequest.receivedAt && (
+          <p className="text-muted">Roba primljena {formatDate(order.returnRequest.receivedAt)}</p>
+        )}
         {order.returnRequest.status === 'REQUESTED' && (
           <p className="text-muted mt-2">Moderator će uskoro pregledati vaš zahtev.</p>
         )}
         {order.returnRequest.status === 'APPROVED' && (
-          <p className="text-green-700 mt-2">Povraćaj je odobren. Novac će biti vraćen na isti način na koji je plaćen.</p>
+          <p className="text-blue-800 mt-2">
+            Povraćaj je odobren. Pošaljite proizvod nazad kurirskom službom. Novac vraćamo kada roba stigne do nas.
+          </p>
+        )}
+        {order.returnRequest.status === 'RECEIVED' && (
+          <p className="text-green-700 mt-2">Roba je stigla. Novac je vraćen na isti način na koji je plaćen.</p>
         )}
       </div>
     )

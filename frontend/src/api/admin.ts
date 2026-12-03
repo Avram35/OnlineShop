@@ -38,6 +38,16 @@ export async function updateProduct(id: number, data: ProductRequest): Promise<A
   return api.put('/admin/products/' + id, data)
 }
 
+export async function uploadProductImage(id: number, file: File): Promise<AdminProduct> {
+  const formData = new FormData()
+  formData.append('file', file)
+  return api.post('/admin/products/' + id + '/image', formData)
+}
+
+export async function deleteProductImage(id: number): Promise<AdminProduct> {
+  return api.delete('/admin/products/' + id + '/image')
+}
+
 export async function setProductActive(id: number, active: boolean): Promise<AdminProduct> {
   return api.patch('/admin/products/' + id + '/active', { active: active })
 }

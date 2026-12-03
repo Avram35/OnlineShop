@@ -180,6 +180,7 @@ export interface ReturnInfo {
   reason: string
   requestedAt: string
   processedAt: string | null
+  receivedAt: string | null
 }
 
 export interface ModeratorOrderItem {
@@ -208,6 +209,7 @@ export interface ReturnItem {
   status: string
   requestedAt: string
   processedAt: string | null
+  receivedAt: string | null
   refunded: number
 }
 

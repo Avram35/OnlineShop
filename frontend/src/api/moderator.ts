@@ -56,3 +56,7 @@ export async function approveReturn(id: number): Promise<ReturnItem> {
 export async function rejectReturn(id: number): Promise<ReturnItem> {
   return api.post('/moderator/returns/' + id + '/reject')
 }
+
+export async function receiveReturn(id: number): Promise<ReturnItem> {
+  return api.post('/moderator/returns/' + id + '/received')
+}

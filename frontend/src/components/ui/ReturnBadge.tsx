@@ -7,6 +7,8 @@ interface ReturnBadgeProps {
 function ReturnBadge({ status }: ReturnBadgeProps) {
   let color = 'bg-yellow-100 text-yellow-800'
   if (status === 'APPROVED') {
+    color = 'bg-blue-100 text-blue-800'
+  } else if (status === 'RECEIVED') {
     color = 'bg-green-100 text-green-800'
   } else if (status === 'REJECTED') {
     color = 'bg-red-100 text-red-700'

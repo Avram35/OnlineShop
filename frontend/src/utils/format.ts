@@ -32,6 +32,7 @@ export function formatMonth(month: string) {
 export function formatReturnStatus(status: string) {
   if (status === 'REQUESTED') return 'Na čekanju'
   if (status === 'APPROVED') return 'Odobren'
+  if (status === 'RECEIVED') return 'Roba primljena'
   if (status === 'REJECTED') return 'Odbijen'
   return status
 }

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -77,6 +78,23 @@ public class ProductImageStorage {
             throw new UncheckedIOException(e);
         }
         return name;
+    }
+
+    // probne slike (dev profil): upise fajl pod datim imenom samo ako ga jos nema; vraca true ako je upisan
+    public boolean copyIfMissing(String name, InputStream content) throws IOException
+    {
+        if (!NAME.matcher(name).matches())
+        {
+            throw new IllegalArgumentException("Neispravno ime slike: " + name);
+        }
+        Path target = dir.resolve(name);
+        if (Files.exists(target))
+        {
+            return false;
+        }
+        Files.createDirectories(dir);
+        Files.copy(content, target);
+        return true;
     }
 
     // za javni GET: samo nase ime i samo postojeci fajl

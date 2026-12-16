@@ -3,6 +3,7 @@ package fin.onlineshop.catalog;
 import com.jayway.jsonpath.JsonPath;
 import fin.onlineshop.TestcontainersConfiguration;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,7 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 // Slike proizvoda: upload, zamena, brisanje, javni prikaz i sve sto mora biti odbijeno.
 // Bez @Transactional: stari fajl se brise tek posle commit-a, pa test mora da vidi pravi commit.
-// Koristi probni proizvod 3 i posle svakog testa mu vraca sliku na NULL.
+// Koristi probni proizvod 3 i pre i posle svakog testa mu stavlja sliku na NULL.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -61,6 +62,8 @@ class ProductImageControllerTest {
     @Value("${shop.upload-dir}")
     String uploadDir;
 
+    // proizvod 3 ima probnu sliku iz V101; testovi krecu od proizvoda bez slike
+    @BeforeEach
     @AfterEach
     void reset()
     {

@@ -11,3 +11,6 @@ Thumbs.db
 
 # slike koje admin postavi (lokalno pokretanje); u Docker-u su u volume-u
 uploads/
+
+# rezervne kopije baze i slika na serveru (deploy/backup-db.sh)
+backups/

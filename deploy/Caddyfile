@@ -1,0 +1,20 @@
+# Caddy: HTTPS ispred celog sajta. Domen i email dolaze iz .env (SITE_DOMAIN, ACME_EMAIL).
+# Caddy sam dobija i obnavlja Let's Encrypt sertifikat i preusmerava http na https.
+{
+	email {$ACME_EMAIL}
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		# pregledac posle prve posete ide samo preko HTTPS-a (godinu dana)
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	# Caddy salje nginx-u X-Forwarded-For sa pravom adresom posetioca (zaglavlje koje posetilac
+	# sam posalje se odbacuje) i X-Forwarded-Proto: https. nginx na to dodaje svoju adresu, a backend
+	# (server.forward-headers-strategy: native) preskace adrese kontejnera i uzima adresu posetioca.
+	reverse_proxy frontend:8080
+}

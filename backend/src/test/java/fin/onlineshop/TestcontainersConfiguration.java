@@ -25,6 +25,8 @@ public class TestcontainersConfiguration {
 			registry.add("DB_MIGRATION_PASSWORD", db::getPassword);
 			registry.add("spring.flyway.locations", () -> "classpath:db/migration,classpath:db/seed");
 			registry.add("shop.upload-dir", () -> "target/test-uploads");   // slike iz testova ne idu u projekat
+			// testovi salju stotine zahteva sa iste adrese; ogranicenje se proverava posebno (RateLimitFilterTest)
+			registry.add("shop.rate-limit.enabled", () -> "false");
 
 		};
 	}

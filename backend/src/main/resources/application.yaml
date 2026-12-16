@@ -20,6 +20,9 @@ spring:
       ddl-auto: validate
       naming:
         physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+  jackson:
+    deserialization:
+      accept-float-as-int: false    # "quantity": 1.5 je greska (400), ne tiho 1
   servlet:
     multipart:                      # upload slike proizvoda; preko ovoga -> 400 fields.file
       max-file-size: 2MB
@@ -40,6 +43,8 @@ shop:
   return-days: 14                   # rok za povracaj od isporuke
   password-reset-minutes: 60        # koliko vazi link za novu lozinku
   frontend-url: ${FRONTEND_URL:http://localhost:5173}   # pocetak linka za novu lozinku (nikad iz zahteva)
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}   # RateLimitFilter; u testovima iskljuceno (TestcontainersConfiguration)
   payment-provider:                 # simulirani provajder placanja (payment-provider/)
     url: ${PAYMENT_PROVIDER_URL:http://localhost:8090}
   admin:                            # prvi administrator (AdminBootstrap), iz .env

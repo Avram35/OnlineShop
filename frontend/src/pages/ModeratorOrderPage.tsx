@@ -151,8 +151,8 @@ function ModeratorOrderPage() {
 
       <div className="grid gap-8 lg:grid-cols-[1fr_340px] mt-6">
         <div>
-          <div className="border border-line rounded-lg overflow-hidden">
-            <table className="w-full text-sm">
+          <div className="border border-line rounded-lg overflow-x-auto">
+            <table className="w-full min-w-[600px] text-sm">
               <thead className="bg-surface text-left text-muted">
                 <tr>
                   <th className="px-4 py-3 font-medium">Proizvod</th>

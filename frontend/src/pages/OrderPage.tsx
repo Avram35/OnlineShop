@@ -120,8 +120,8 @@ function OrderPage() {
         )}
       </div>
 
-      <div className="border border-line rounded-lg overflow-hidden mt-6">
-        <table className="w-full text-sm">
+      <div className="border border-line rounded-lg overflow-x-auto mt-6">
+        <table className="w-full min-w-[600px] text-sm">
           <thead className="bg-surface text-left text-muted">
             <tr>
               <th className="px-4 py-3 font-medium">Proizvod</th>

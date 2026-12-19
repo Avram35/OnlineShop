@@ -16,12 +16,12 @@ function Header() {
 
   return (
     <header className="border-b border-line">
-      <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-6">
+      <div className="max-w-6xl mx-auto px-4 py-3 sm:py-0 sm:h-16 flex flex-wrap items-center justify-between gap-3 sm:gap-6">
         <Link to="/" className="text-xl font-bold">
           Online<span className="text-accent">Shop</span>
         </Link>
 
-        <nav className="flex items-center gap-5 text-sm">
+        <nav className="flex flex-wrap items-center gap-3 sm:gap-5 text-sm">
           <NavLink to="/katalog" className={getLinkClass}>
             Katalog
           </NavLink>
@@ -38,7 +38,7 @@ function Header() {
             </NavLink>
           )}
 
-          <span className="h-6 border-l border-line"></span>
+          <span className="hidden sm:block h-6 border-l border-line"></span>
 
           {!loading && user && <UserMenu user={user} onLogout={logout} />}
 

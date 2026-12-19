@@ -196,43 +196,45 @@ function AdminUsersPage() {
       {!loading && !error && users.length === 0 && <p className="text-muted">Nema korisnika.</p>}
 
       {!loading && users.length > 0 && (
-        <table className="w-full text-sm border border-line">
-          <thead className="bg-surface text-left">
-            <tr>
-              <th className="p-2">Ime i prezime</th>
-              <th className="p-2">Email</th>
-              <th className="p-2">Uloga</th>
-              <th className="p-2">Status</th>
-              <th className="p-2"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u.id} className="border-t border-line">
-                <td className="p-2">
-                  {u.firstName} {u.lastName}
-                  {user && user.id === u.id && <span className="text-muted ml-1">(vi)</span>}
-                </td>
-                <td className="p-2">{u.email}</td>
-                <td className="p-2">
-                  <Dropdown value={u.role} onChange={(value) => askRoleChange(u, value)} options={roleOptions} />
-                </td>
-                <td className="p-2">
-                  {u.active ? (
-                    <span className="text-green-700">Aktivan</span>
-                  ) : (
-                    <span className="text-red-600">Blokiran</span>
-                  )}
-                </td>
-                <td className="p-2 text-right">
-                  <button onClick={() => askToggleActive(u)} className="text-muted underline hover:text-ink">
-                    {u.active ? 'Blokiraj' : 'Aktiviraj'}
-                  </button>
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[600px] text-sm border border-line">
+            <thead className="bg-surface text-left">
+              <tr>
+                <th className="p-2">Ime i prezime</th>
+                <th className="p-2">Email</th>
+                <th className="p-2">Uloga</th>
+                <th className="p-2">Status</th>
+                <th className="p-2"></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {users.map((u) => (
+                <tr key={u.id} className="border-t border-line">
+                  <td className="p-2">
+                    {u.firstName} {u.lastName}
+                    {user && user.id === u.id && <span className="text-muted ml-1">(vi)</span>}
+                  </td>
+                  <td className="p-2">{u.email}</td>
+                  <td className="p-2">
+                    <Dropdown value={u.role} onChange={(value) => askRoleChange(u, value)} options={roleOptions} />
+                  </td>
+                  <td className="p-2">
+                    {u.active ? (
+                      <span className="text-green-700">Aktivan</span>
+                    ) : (
+                      <span className="text-red-600">Blokiran</span>
+                    )}
+                  </td>
+                  <td className="p-2 text-right">
+                    <button onClick={() => askToggleActive(u)} className="text-muted underline hover:text-ink">
+                      {u.active ? 'Blokiraj' : 'Aktiviraj'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {!loading && <Pagination page={page} totalPages={totalPages} onChange={goToPage} />}

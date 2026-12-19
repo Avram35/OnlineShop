@@ -139,30 +139,32 @@ function AdminCategoriesPage() {
       {loading && <p className="text-muted">Učitavanje...</p>}
 
       {!loading && (
-        <table className="w-full text-sm border border-line">
-          <thead className="bg-surface text-left">
-            <tr>
-              <th className="p-2">ID</th>
-              <th className="p-2">Naziv</th>
-              <th className="p-2">Nadkategorija</th>
-              <th className="p-2"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className="border-t border-line">
-                <td className="p-2">{row.id}</td>
-                <td className="p-2">{row.name}</td>
-                <td className="p-2">{row.parentName}</td>
-                <td className="p-2 text-right">
-                  <button onClick={() => startEdit(row)} className="underline">
-                    Izmeni
-                  </button>
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[600px] text-sm border border-line">
+            <thead className="bg-surface text-left">
+              <tr>
+                <th className="p-2">ID</th>
+                <th className="p-2">Naziv</th>
+                <th className="p-2">Nadkategorija</th>
+                <th className="p-2"></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.id} className="border-t border-line">
+                  <td className="p-2">{row.id}</td>
+                  <td className="p-2">{row.name}</td>
+                  <td className="p-2">{row.parentName}</td>
+                  <td className="p-2 text-right">
+                    <button onClick={() => startEdit(row)} className="underline">
+                      Izmeni
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   )

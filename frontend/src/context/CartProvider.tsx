@@ -36,8 +36,13 @@ function CartProvider({ children }: { children: React.ReactNode }) {
     setCart(data)
   }
 
+  async function reloadCart() {
+    const data = await getCart()
+    setCart(data)
+  }
+
   return (
-    <CartContext.Provider value={{ cart, count, addItem, changeQuantity, removeItem }}>
+    <CartContext.Provider value={{ cart, count, addItem, changeQuantity, removeItem, reloadCart }}>
       {children}
     </CartContext.Provider>
   )

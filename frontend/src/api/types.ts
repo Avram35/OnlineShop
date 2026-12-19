@@ -89,7 +89,6 @@ export interface ProductRequest {
   description: string
   price: number
   vatRate: number
-  imageUrl: string | null
   attributeIds: number[]
 }
 
@@ -120,15 +119,34 @@ export interface NewOrder {
   email?: string
 }
 
+export interface OrderCreated {
+  id: number
+  number: string
+  status: OrderStatus
+  total: number
+  reservationExpiresAt: string | null
+}
+
+export interface OrderSummary {
+  id: number
+  number: string
+  status: OrderStatus
+  createdAt: string
+  total: number
+}
+
 export interface OrderItem {
   name: string
   price: number
   quantity: number
+  amount: number
 }
 
 export interface Shipment {
-  carrier: string
+  courier: string
   trackingNumber: string
+  shippedAt: string | null
+  deliveredAt: string | null
 }
 
 export interface StatusChange {
@@ -142,6 +160,7 @@ export interface Order {
   number: string
   status: OrderStatus
   createdAt: string
+  reservationExpiresAt: string | null
   recipientName: string
   phone: string
   address: string
@@ -151,5 +170,96 @@ export interface Order {
   shippingFee: number
   total: number
   shipment: Shipment | null
+  returnRequest: ReturnInfo | null
   history: StatusChange[]
+}
+
+export interface ReturnInfo {
+  status: string
+  reason: string
+  requestedAt: string
+  processedAt: string | null
+  receivedAt: string | null
+}
+
+export interface ModeratorOrderItem {
+  id: number
+  number: string
+  status: OrderStatus
+  createdAt: string
+  recipientName: string
+  total: number
+  paymentMethod: string | null
+  paid: boolean
+}
+
+export interface ModeratorOrder {
+  order: Order
+  paymentMethod: string | null
+  paid: boolean
+  refunded: number
+}
+
+export interface ReturnItem {
+  id: number
+  orderId: number
+  orderNumber: string
+  reason: string
+  status: string
+  requestedAt: string
+  processedAt: string | null
+  receivedAt: string | null
+  refunded: number
+}
+
+export interface UnavailableItem {
+  productId: number
+  name: string
+  available: number
+}
+
+export interface AdminUser {
+  id: number
+  firstName: string
+  lastName: string
+  email: string
+  role: Role
+  active: boolean
+}
+
+export interface SalesRow {
+  month: string
+  paid: number
+  refunded: number
+  net: number
+  orders: number
+}
+
+export interface ProductSalesRow {
+  productId: number
+  name: string
+  quantity: number
+  revenue: number
+}
+
+export interface CustomerRow {
+  userId: number
+  firstName: string
+  lastName: string
+  email: string
+  orders: number
+  spent: number
+}
+
+export interface CardData {
+  number: string
+  holderName: string
+  expiryMonth: number
+  expiryYear: number
+  cvc: string
+}
+
+export interface PaymentData {
+  method: string
+  card?: CardData
 }

@@ -15,6 +15,7 @@ function Footer() {
           <p className="font-semibold">Kupovina</p>
           <Link to="/katalog" className="text-muted hover:text-ink">Katalog</Link>
           <Link to="/korpa" className="text-muted hover:text-ink">Korpa</Link>
+          <Link to="/pracenje" className="text-muted hover:text-ink">Praćenje porudžbine</Link>
         </div>
 
         <div className="flex flex-col gap-1">

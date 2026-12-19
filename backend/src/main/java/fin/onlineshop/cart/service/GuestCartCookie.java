@@ -25,7 +25,7 @@ public class GuestCartCookie {
 
     static final String NAME = "CART_TOKEN";
     static final Duration MAX_AGE = Duration.ofDays(30);
-    private static final String PATH = "/api/cart";
+    private static final String PATH = "/api";
     private static final Pattern FORMAT = Pattern.compile("^[A-Za-z0-9_-]{43}$"); // 32 bajta u base64url
 
     private static final SecureRandom RANDOM = new SecureRandom();

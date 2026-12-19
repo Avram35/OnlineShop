@@ -13,6 +13,8 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -47,6 +49,20 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiError> handleUnreadable(HttpMessageNotReadableException e) 
     {
         return ResponseEntity.badRequest().body(new ApiError("Neispravan zahtev!"));
+    }
+
+    // ID u putanji nije broj (/api/orders/abc) ili nepoznat status (?status=NESTO). Bez ovoga: 500 i stack trace u logu.
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<ApiError> handleTypeMismatch(MethodArgumentTypeMismatchException e)
+    {
+        return ResponseEntity.badRequest().body(new ApiError("Neispravan zahtev!"));
+    }
+
+    // upload veci od spring.servlet.multipart (2 MB): odbijen pre kontrolera, ista poruka kao provera u ProductImageStorage
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ApiError> handleTooLarge(MaxUploadSizeExceededException e)
+    {
+        return ResponseEntity.badRequest().body(new ApiError("Proverite unete podatke!", Map.of("file", "Slika može imati najviše 2 MB!")));
     }
 
     // UNIQUE ili CHECK u bazi (npr. dva ista emaila u istom trenutku)

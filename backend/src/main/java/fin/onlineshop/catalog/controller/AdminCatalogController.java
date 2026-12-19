@@ -19,6 +19,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,8 +27,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 // Vodjenje kataloga. Samo ADMIN: SecurityConfig vec ima /api/admin/** -> hasRole("ADMIN").
 // Svi zahtevi osim GET traze CSRF token (X-XSRF-TOKEN), kao i ostatak aplikacije.
@@ -75,6 +78,19 @@ public class AdminCatalogController {
     public AdminProductResponse setActive(@PathVariable Long id, @Valid @RequestBody ActiveRequest body)
     {
         return adminCatalogService.setActive(id, body.active());
+    }
+
+    // multipart/form-data, polje "file": JPG, PNG ili WebP do 2 MB (proverava ProductImageStorage)
+    @PostMapping("/products/{id}/image")
+    public AdminProductResponse uploadImage(@PathVariable Long id, @RequestParam(name = "file", required = false) MultipartFile file)
+    {
+        return adminCatalogService.uploadImage(id, file);
+    }
+
+    @DeleteMapping("/products/{id}/image")
+    public AdminProductResponse deleteImage(@PathVariable Long id)
+    {
+        return adminCatalogService.deleteImage(id);
     }
 
     @PutMapping("/stock/{productId}")

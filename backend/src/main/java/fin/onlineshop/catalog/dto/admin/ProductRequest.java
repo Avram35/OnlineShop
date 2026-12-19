@@ -5,7 +5,6 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
@@ -36,11 +35,6 @@ public record ProductRequest(
         @DecimalMax(value = "100", message = "PDV mora biti od 0 do 100!")
         @Digits(integer = 3, fraction = 2, message = "Najviše 2 decimale!")
         BigDecimal vatRate,
-
-        // samo http(s) ili putanja na nasem serveru, da se ne podmetne javascript: adresa
-        @Size(max = 500, message = "Najviše 500 znakova!")
-        @Pattern(regexp = "^(https?://|/).*", message = "Adresa slike mora početi sa http://, https:// ili /!")
-        String imageUrl,
 
         @Size(max = 50, message = "Previše karakteristika!")
         List<@NotNull Integer> attributeIds

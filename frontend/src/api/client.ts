@@ -1,6 +1,9 @@
+import type { UnavailableItem } from './types'
+
 export class ApiError extends Error {
   status: number
   fields: Record<string, string>
+  unavailable: UnavailableItem[] = []
 
   constructor(status: number, message: string, fields: Record<string, string>) {
     super(message)
@@ -20,11 +23,24 @@ function getCsrfToken() {
 }
 
 async function request(method: string, url: string, body?: object) {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
+  const headers: Record<string, string> = {}
+
+  let requestBody: BodyInit | undefined = undefined
+  if (body instanceof FormData) {
+    requestBody = body
+  } else if (body) {
+    headers['Content-Type'] = 'application/json'
+    requestBody = JSON.stringify(body)
   }
 
   if (method !== 'GET') {
+    if (getCsrfToken() === '') {
+      try {
+        await fetch('/api/auth/me')
+      } catch {
+        throw new ApiError(0, 'Server nije dostupan. Pokušajte ponovo.', {})
+      }
+    }
     headers['X-XSRF-TOKEN'] = getCsrfToken()
   }
 
@@ -33,7 +49,7 @@ async function request(method: string, url: string, body?: object) {
     response = await fetch('/api' + url, {
       method: method,
       headers: headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: requestBody,
     })
   } catch {
     throw new ApiError(0, 'Server nije dostupan. Pokušajte ponovo.', {})
@@ -53,7 +69,11 @@ async function request(method: string, url: string, body?: object) {
   if (!response.ok) {
     const message = data && data.message ? data.message : 'Došlo je do greške. Pokušajte ponovo.'
     const fields = data && data.fields ? data.fields : {}
-    throw new ApiError(response.status, message, fields)
+    const error = new ApiError(response.status, message, fields)
+    if (data && data.unavailable) {
+      error.unavailable = data.unavailable
+    }
+    throw error
   }
 
   return data

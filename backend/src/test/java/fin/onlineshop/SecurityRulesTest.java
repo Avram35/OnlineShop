@@ -45,15 +45,25 @@ class SecurityRulesTest {
             "POST /api/auth/register",
             "POST /api/auth/login",
             "GET /api/auth/me",                      // sama vraca 401 kad niko nije prijavljen
+            "POST /api/auth/password-reset/request", // isti odgovor za postojeci i nepostojeci email
+            "POST /api/auth/password-reset/confirm", // bez ispravnog linka 400
             "GET /api/catalog/categories",
             "GET /api/catalog/attributes",
             "GET /api/catalog/products",
             "GET /api/catalog/products/{id}",
+            "GET /api/catalog/images/{name}",        // samo nasa UUID imena, inace 404
             // korpa gosta: gost sme, ali vidi samo svoju korpu (CartControllerTest)
             "GET /api/cart",
             "POST /api/cart/items",
             "PATCH /api/cart/items/{id}",
-            "DELETE /api/cart/items/{id}");
+            "DELETE /api/cart/items/{id}",
+            // porudzbina gosta: gost vidi samo porudzbine iz svoje sesije (OrderControllerTest)
+            "POST /api/orders",
+            "POST /api/orders/track",
+            "GET /api/orders/{id}",
+            "POST /api/orders/{id}/cancel",
+            "POST /api/orders/{id}/payment",
+            "POST /api/orders/{id}/return");
 
     @Autowired
     MockMvc mvc;
@@ -130,6 +140,28 @@ class SecurityRulesTest {
             }
             assertThat(status(endpoint, user("kupac@test.rs").roles("CUSTOMER"))).as(endpoint + " kao kupac").isEqualTo(403);
             assertThat(status(endpoint, user("moderator@test.rs").roles("MODERATOR"))).as(endpoint + " kao moderator").isEqualTo(403);
+        }
+    }
+
+    // Moderator: kupac ne sme ni da gleda, a admin sme da gleda, ali ne i da menja porudzbine i povracaje
+    @Test
+    void moderatorEndpointsRejectCustomerAndOnlyModeratorChanges() throws Exception
+    {
+        for (Endpoint endpoint : endpoints())
+        {
+            if (!endpoint.path().startsWith("/api/moderator/"))
+            {
+                continue;
+            }
+            assertThat(status(endpoint, user("kupac@test.rs").roles("CUSTOMER"))).as(endpoint + " kao kupac").isEqualTo(403);
+            if (!endpoint.method().equals("GET"))
+            {
+                assertThat(status(endpoint, user("admin@test.rs").roles("ADMIN"))).as(endpoint + " kao admin").isEqualTo(403);
+            }
+
+            Class<?> controller = endpoint.handler().getBeanType();
+            assertThat(controller.getSimpleName()).as(endpoint + ": moderator putanja sme samo u Moderator...Controller").startsWith("Moderator");
+            assertThat(AnnotatedElementUtils.findMergedAnnotation(controller, PreAuthorize.class)).as(controller.getSimpleName() + " nema @PreAuthorize").isNotNull();
         }
     }
 

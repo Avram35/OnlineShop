@@ -55,14 +55,19 @@ function LoginPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-        <FormField
-          id="password"
-          label="Lozinka"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+        <div>
+          <FormField
+            id="password"
+            label="Lozinka"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <Link to="/zaboravljena-lozinka" className="inline-block mt-1 text-sm text-muted hover:text-ink">
+            Zaboravili ste lozinku?
+          </Link>
+        </div>
 
         {error && (
           <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">{error}</p>

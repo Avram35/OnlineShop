@@ -83,8 +83,8 @@ function AdminAttributesPage() {
 
       <form onSubmit={handleSubmit} className="border border-line rounded p-4 mb-6 flex flex-col gap-3 max-w-md">
         <h2 className="font-semibold">{editId ? 'Izmena karakteristike' : 'Nova karakteristika'}</h2>
-        <FormField id="name" label="Naziv (npr. RAM)" value={name} onChange={(e) => setName(e.target.value)} />
-        <FormField id="value" label="Vrednost (npr. 16 GB)" value={value} onChange={(e) => setValue(e.target.value)} />
+        <FormField id="name" maxLength={60} label="Naziv (npr. RAM)" value={name} onChange={(e) => setName(e.target.value)} />
+        <FormField id="value" maxLength={100} label="Vrednost (npr. 16 GB)" value={value} onChange={(e) => setValue(e.target.value)} />
 
         {error && <p className="text-sm text-red-600">{error}</p>}
         {message && <p className="text-sm text-green-700">{message}</p>}

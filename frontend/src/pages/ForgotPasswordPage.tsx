@@ -57,6 +57,7 @@ function ForgotPasswordPage() {
       <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-4">
         <FormField
           id="email"
+          maxLength={254}
           label="Email"
           type="email"
           autoComplete="email"

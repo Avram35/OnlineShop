@@ -224,6 +224,7 @@ function AdminProductPage() {
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <FormField
           id="name"
+          maxLength={200}
           label="Naziv"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -315,6 +316,7 @@ function AdminProductPage() {
           </label>
           <textarea
             id="description"
+            maxLength={5000}
             rows={4}
             value={description}
             onChange={(e) => setDescription(e.target.value)}

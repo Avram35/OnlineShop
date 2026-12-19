@@ -14,6 +14,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
 import NotFoundPage from './pages/NotFoundPage'
+import PrivacyPage from './pages/PrivacyPage'
 import AdminPage from './pages/AdminPage'
 import AdminProductPage from './pages/AdminProductPage'
 import AdminCategoriesPage from './pages/AdminCategoriesPage'
@@ -40,6 +41,7 @@ function App() {
         <Route path="/registracija" element={<RegisterPage />} />
         <Route path="/zaboravljena-lozinka" element={<ForgotPasswordPage />} />
         <Route path="/reset-lozinke" element={<ResetPasswordPage />} />
+        <Route path="/privatnost" element={<PrivacyPage />} />
         <Route element={<RoleRoute roles={['CUSTOMER', 'MODERATOR', 'ADMIN']} />}>
           <Route path="/moje-porudzbine" element={<MyOrdersPage />} />
           <Route path="/promena-lozinke" element={<ChangePasswordPage />} />

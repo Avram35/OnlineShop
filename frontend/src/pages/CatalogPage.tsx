@@ -282,6 +282,7 @@ function CatalogPage() {
           <div className="flex items-center gap-3">
             <input
               type="search"
+              maxLength={100}
               placeholder="Pretraga po nazivu"
               defaultValue={q}
               onChange={(e) => {

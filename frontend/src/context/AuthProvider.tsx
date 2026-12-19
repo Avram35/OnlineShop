@@ -19,6 +19,14 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
       })
   }, [])
 
+  useEffect(() => {
+    function sessionExpired() {
+      setUser(null)
+    }
+    window.addEventListener('sesija-istekla', sessionExpired)
+    return () => window.removeEventListener('sesija-istekla', sessionExpired)
+  }, [])
+
   async function login(email: string, password: string) {
     const data = await loginUser(email, password)
     setUser(data)
@@ -30,11 +38,7 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   async function logout() {
-    try {
-      await logoutUser()
-    } catch {
-      console.log('Greska pri odjavi')
-    }
+    await logoutUser().catch(() => null)
     setUser(null)
   }
 

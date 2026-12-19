@@ -18,11 +18,11 @@ export interface ReturnList {
 }
 
 export async function getModeratorOrders(status: string, page: number): Promise<ModeratorOrderList> {
-  let url = '/moderator/orders?page=' + page + '&size=20'
-  if (status !== '') {
-    url += '&status=' + status
-  }
-  return api.get(url)
+  const params = new URLSearchParams()
+  if (status) params.set('status', status)
+  params.set('page', String(page))
+  params.set('size', '20')
+  return api.get('/moderator/orders?' + params.toString())
 }
 
 export async function getModeratorOrder(id: number): Promise<ModeratorOrder> {
@@ -42,11 +42,11 @@ export async function markCashPaid(id: number): Promise<ModeratorOrder> {
 }
 
 export async function getReturns(status: string, page: number): Promise<ReturnList> {
-  let url = '/moderator/returns?page=' + page + '&size=20'
-  if (status !== '') {
-    url += '&status=' + status
-  }
-  return api.get(url)
+  const params = new URLSearchParams()
+  if (status) params.set('status', status)
+  params.set('page', String(page))
+  params.set('size', '20')
+  return api.get('/moderator/returns?' + params.toString())
 }
 
 export async function approveReturn(id: number): Promise<ReturnItem> {

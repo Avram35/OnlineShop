@@ -62,11 +62,7 @@ function CheckoutPage() {
     setSending(true)
     try {
       const order = await createOrder(data)
-      try {
-        await reloadCart()
-      } catch {
-        console.log('Korpa nije osvezena')
-      }
+      await reloadCart().catch(() => null)
       navigate('/porudzbina/' + order.id)
     } catch (err) {
       if (err instanceof ApiError) {
@@ -122,6 +118,7 @@ function CheckoutPage() {
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 max-w-md">
           <FormField
             id="recipientName"
+            maxLength={120}
             label="Ime i prezime primaoca"
             value={recipientName}
             onChange={(e) => setRecipientName(e.target.value)}
@@ -130,6 +127,7 @@ function CheckoutPage() {
           />
           <FormField
             id="phone"
+            maxLength={20}
             label="Telefon"
             type="tel"
             value={phone}
@@ -139,6 +137,7 @@ function CheckoutPage() {
           />
           <FormField
             id="address"
+            maxLength={500}
             label="Adresa za dostavu"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
@@ -148,6 +147,7 @@ function CheckoutPage() {
           {!user && (
             <FormField
               id="email"
+              maxLength={254}
               label="Email (za obaveštenja o porudžbini)"
               type="email"
               value={email}
@@ -156,6 +156,13 @@ function CheckoutPage() {
               autoComplete="email"
             />
           )}
+
+          <p className="text-xs text-muted">
+            Podatke koristimo samo za dostavu ove porudžbine.{' '}
+            <Link to="/privatnost" className="underline">
+              Privatnost i lični podaci
+            </Link>
+          </p>
 
           <button
             type="submit"

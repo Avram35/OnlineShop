@@ -59,6 +59,7 @@ function ChangePasswordPage() {
       <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-4">
         <FormField
           id="currentPassword"
+          maxLength={72}
           label="Trenutna lozinka"
           type="password"
           autoComplete="current-password"
@@ -68,6 +69,7 @@ function ChangePasswordPage() {
         />
         <FormField
           id="newPassword"
+          maxLength={72}
           label="Nova lozinka"
           type="password"
           autoComplete="new-password"
@@ -77,6 +79,7 @@ function ChangePasswordPage() {
         />
         <FormField
           id="password2"
+          maxLength={72}
           label="Ponovite novu lozinku"
           type="password"
           autoComplete="new-password"

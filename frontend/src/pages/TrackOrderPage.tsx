@@ -10,6 +10,7 @@ function TrackOrderPage() {
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  const [blocked, setBlocked] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -26,6 +27,10 @@ function TrackOrderPage() {
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message)
+        if (err.status === 429) {
+          setBlocked(true)
+          setTimeout(() => setBlocked(false), err.retryAfter * 1000)
+        }
       } else {
         setError('Došlo je do greške.')
       }
@@ -41,9 +46,10 @@ function TrackOrderPage() {
       </p>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <FormField id="number" label="Broj porudžbine" value={number} onChange={(e) => setNumber(e.target.value)} />
+        <FormField id="number" maxLength={20} label="Broj porudžbine" value={number} onChange={(e) => setNumber(e.target.value)} />
         <FormField
           id="email"
+          maxLength={254}
           label="Email"
           type="email"
           value={email}
@@ -55,7 +61,7 @@ function TrackOrderPage() {
 
         <button
           type="submit"
-          disabled={sending}
+          disabled={sending || blocked}
           className="bg-accent hover:bg-accent-dark text-white py-2 rounded disabled:opacity-60"
         >
           {sending ? 'Traženje...' : 'Pronađi porudžbinu'}

@@ -115,6 +115,7 @@ function PaymentForm({ orderId, onPaid }: PaymentFormProps) {
         <div className="flex flex-col gap-3">
           <FormField
             id="number"
+            maxLength={23}
             label="Broj kartice"
             value={number}
             onChange={(e) => setNumber(e.target.value)}
@@ -123,6 +124,7 @@ function PaymentForm({ orderId, onPaid }: PaymentFormProps) {
           />
           <FormField
             id="holderName"
+            maxLength={100}
             label="Ime na kartici"
             value={holderName}
             onChange={(e) => setHolderName(e.target.value)}
@@ -132,6 +134,7 @@ function PaymentForm({ orderId, onPaid }: PaymentFormProps) {
           <div className="grid grid-cols-3 gap-3">
             <FormField
               id="expiryMonth"
+              maxLength={2}
               label="Mesec"
               value={expiryMonth}
               onChange={(e) => setExpiryMonth(e.target.value)}
@@ -140,6 +143,7 @@ function PaymentForm({ orderId, onPaid }: PaymentFormProps) {
             />
             <FormField
               id="expiryYear"
+              maxLength={4}
               label="Godina"
               value={expiryYear}
               onChange={(e) => setExpiryYear(e.target.value)}
@@ -148,6 +152,7 @@ function PaymentForm({ orderId, onPaid }: PaymentFormProps) {
             />
             <FormField
               id="cvc"
+              maxLength={4}
               label="CVC"
               value={cvc}
               onChange={(e) => setCvc(e.target.value)}

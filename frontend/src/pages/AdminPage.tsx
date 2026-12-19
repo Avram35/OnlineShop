@@ -132,47 +132,49 @@ function AdminPage() {
       {!loading && products.length === 0 && !error && <p className="text-muted">Nema proizvoda.</p>}
 
       {!loading && products.length > 0 && (
-        <table className="w-full text-sm border border-line">
-          <thead className="bg-surface text-left">
-            <tr>
-              <th className="p-2">ID</th>
-              <th className="p-2">Naziv</th>
-              <th className="p-2">Kategorija</th>
-              <th className="p-2">Cena</th>
-              <th className="p-2">Na stanju</th>
-              <th className="p-2">Rezervisano</th>
-              <th className="p-2">Status</th>
-              <th className="p-2"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {products.map((p) => (
-              <tr key={p.id} className="border-t border-line">
-                <td className="p-2">{p.id}</td>
-                <td className="p-2">{p.name}</td>
-                <td className="p-2">{getCategoryName(p.categoryId)}</td>
-                <td className="p-2">{formatPrice(p.price)}</td>
-                <td className="p-2">{p.quantity}</td>
-                <td className="p-2">{p.reserved}</td>
-                <td className="p-2">
-                  {p.active ? (
-                    <span className="text-green-700">Aktivan</span>
-                  ) : (
-                    <span className="text-red-600">Neaktivan</span>
-                  )}
-                </td>
-                <td className="p-2 text-right whitespace-nowrap">
-                  <Link to={'/admin/proizvod/' + p.id} className="underline mr-3">
-                    Izmeni
-                  </Link>
-                  <button onClick={() => toggleActive(p)} className="w-20 text-left text-muted underline hover:text-ink">
-                    {p.active ? 'Deaktiviraj' : 'Aktiviraj'}
-                  </button>
-                </td>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[600px] text-sm border border-line">
+            <thead className="bg-surface text-left">
+              <tr>
+                <th className="p-2">ID</th>
+                <th className="p-2">Naziv</th>
+                <th className="p-2">Kategorija</th>
+                <th className="p-2">Cena</th>
+                <th className="p-2">Na stanju</th>
+                <th className="p-2">Rezervisano</th>
+                <th className="p-2">Status</th>
+                <th className="p-2"></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {products.map((p) => (
+                <tr key={p.id} className="border-t border-line">
+                  <td className="p-2">{p.id}</td>
+                  <td className="p-2">{p.name}</td>
+                  <td className="p-2">{getCategoryName(p.categoryId)}</td>
+                  <td className="p-2">{formatPrice(p.price)}</td>
+                  <td className="p-2">{p.quantity}</td>
+                  <td className="p-2">{p.reserved}</td>
+                  <td className="p-2">
+                    {p.active ? (
+                      <span className="text-green-700">Aktivan</span>
+                    ) : (
+                      <span className="text-red-600">Neaktivan</span>
+                    )}
+                  </td>
+                  <td className="p-2 text-right whitespace-nowrap">
+                    <Link to={'/admin/proizvod/' + p.id} className="underline mr-3">
+                      Izmeni
+                    </Link>
+                    <button onClick={() => toggleActive(p)} className="w-20 text-left text-muted underline hover:text-ink">
+                      {p.active ? 'Deaktiviraj' : 'Aktiviraj'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {!loading && <Pagination page={page} totalPages={totalPages} onChange={goToPage} />}

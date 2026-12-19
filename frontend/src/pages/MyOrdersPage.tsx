@@ -49,30 +49,32 @@ function MyOrdersPage() {
       )}
 
       {!loading && orders.length > 0 && (
-        <table className="w-full text-sm border border-line">
-          <thead className="bg-surface text-left">
-            <tr>
-              <th className="p-2">Broj</th>
-              <th className="p-2">Datum</th>
-              <th className="p-2">Status</th>
-              <th className="p-2 text-right">Ukupno</th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map((order) => (
-              <tr key={order.id} className="border-t border-line">
-                <td className="p-2">
-                  <Link to={'/porudzbina/' + order.id} className="underline">
-                    {order.number}
-                  </Link>
-                </td>
-                <td className="p-2">{formatDate(order.createdAt)}</td>
-                <td className="p-2">{formatStatus(order.status)}</td>
-                <td className="p-2 text-right">{formatPrice(order.total)}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[600px] text-sm border border-line">
+            <thead className="bg-surface text-left">
+              <tr>
+                <th className="p-2">Broj</th>
+                <th className="p-2">Datum</th>
+                <th className="p-2">Status</th>
+                <th className="p-2 text-right">Ukupno</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {orders.map((order) => (
+                <tr key={order.id} className="border-t border-line">
+                  <td className="p-2">
+                    <Link to={'/porudzbina/' + order.id} className="underline">
+                      {order.number}
+                    </Link>
+                  </td>
+                  <td className="p-2">{formatDate(order.createdAt)}</td>
+                  <td className="p-2">{formatStatus(order.status)}</td>
+                  <td className="p-2 text-right">{formatPrice(order.total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {!loading && <Pagination page={page} totalPages={totalPages} onChange={goToPage} />}

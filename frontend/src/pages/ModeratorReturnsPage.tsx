@@ -144,8 +144,8 @@ function ModeratorReturnsPage() {
       {!loading && !error && returns.length === 0 && <p className="text-muted">Nema zahteva za povraćaj.</p>}
 
       {!loading && returns.length > 0 && (
-        <div className="border border-line rounded-lg overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="border border-line rounded-lg overflow-x-auto">
+          <table className="w-full min-w-[600px] text-sm">
             <thead className="bg-surface text-left text-muted">
               <tr>
                 <th className="px-4 py-3 font-medium">Porudžbina</th>

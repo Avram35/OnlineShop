@@ -108,32 +108,34 @@ function AdminAttributesPage() {
       {loading && <p className="text-muted">Učitavanje...</p>}
 
       {!loading && (
-        <table className="w-full text-sm border border-line">
-          <thead className="bg-surface text-left">
-            <tr>
-              <th className="p-2">ID</th>
-              <th className="p-2">Naziv</th>
-              <th className="p-2">Vrednost</th>
-              <th className="p-2"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {groups.map((group) =>
-              group.values.map((v) => (
-                <tr key={v.id} className="border-t border-line">
-                  <td className="p-2">{v.id}</td>
-                  <td className="p-2">{group.name}</td>
-                  <td className="p-2">{v.value}</td>
-                  <td className="p-2 text-right">
-                    <button onClick={() => startEdit(v.id, group.name, v.value)} className="underline">
-                      Izmeni
-                    </button>
-                  </td>
-                </tr>
-              )),
-            )}
-          </tbody>
-        </table>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[600px] text-sm border border-line">
+            <thead className="bg-surface text-left">
+              <tr>
+                <th className="p-2">ID</th>
+                <th className="p-2">Naziv</th>
+                <th className="p-2">Vrednost</th>
+                <th className="p-2"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {groups.map((group) =>
+                group.values.map((v) => (
+                  <tr key={v.id} className="border-t border-line">
+                    <td className="p-2">{v.id}</td>
+                    <td className="p-2">{group.name}</td>
+                    <td className="p-2">{v.value}</td>
+                    <td className="p-2 text-right">
+                      <button onClick={() => startEdit(v.id, group.name, v.value)} className="underline">
+                        Izmeni
+                      </button>
+                    </td>
+                  </tr>
+                )),
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   )

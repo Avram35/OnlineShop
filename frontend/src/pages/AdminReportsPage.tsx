@@ -169,7 +169,7 @@ function AdminReportsPage() {
             {sales.length === 0 && <p className="text-sm text-muted">Nema podataka za izabrani period.</p>}
             <ul className="flex flex-col gap-2 text-sm">
               {sales.map((row) => (
-                <li key={row.month} className="grid grid-cols-[80px_1fr_150px] items-center gap-3">
+                <li key={row.month} className="grid grid-cols-[70px_1fr_110px] sm:grid-cols-[80px_1fr_150px] items-center gap-3">
                   <span className="text-muted">{formatMonth(row.month)}</span>
                   <div className="h-5 bg-surface rounded">
                     <div
@@ -196,26 +196,28 @@ function AdminReportsPage() {
               {products.length === 0 ? (
                 <p className="text-sm text-muted">Nema prodatih proizvoda.</p>
               ) : (
-                <table className="w-full text-sm border border-line">
-                  <thead className="bg-surface text-left">
-                    <tr>
-                      <th className="p-2">#</th>
-                      <th className="p-2">Proizvod</th>
-                      <th className="p-2 text-right">Prodato</th>
-                      <th className="p-2 text-right">Prihod</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {products.map((p, index) => (
-                      <tr key={p.productId} className="border-t border-line">
-                        <td className="p-2 text-muted">{index + 1}</td>
-                        <td className="p-2">{p.name}</td>
-                        <td className="p-2 text-right">{p.quantity} kom</td>
-                        <td className="p-2 text-right whitespace-nowrap">{formatPrice(p.revenue)}</td>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[400px] text-sm border border-line">
+                    <thead className="bg-surface text-left">
+                      <tr>
+                        <th className="p-2">#</th>
+                        <th className="p-2">Proizvod</th>
+                        <th className="p-2 text-right">Prodato</th>
+                        <th className="p-2 text-right">Prihod</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {products.map((p, index) => (
+                        <tr key={p.productId} className="border-t border-line">
+                          <td className="p-2 text-muted">{index + 1}</td>
+                          <td className="p-2">{p.name}</td>
+                          <td className="p-2 text-right">{p.quantity} kom</td>
+                          <td className="p-2 text-right whitespace-nowrap">{formatPrice(p.revenue)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
 
@@ -224,29 +226,31 @@ function AdminReportsPage() {
               {customers.length === 0 ? (
                 <p className="text-sm text-muted">Nema kupovina kupaca sa nalogom.</p>
               ) : (
-                <table className="w-full text-sm border border-line">
-                  <thead className="bg-surface text-left">
-                    <tr>
-                      <th className="p-2">#</th>
-                      <th className="p-2">Kupac</th>
-                      <th className="p-2 text-right">Porudžbina</th>
-                      <th className="p-2 text-right">Potrošeno</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {customers.map((c, index) => (
-                      <tr key={c.userId} className="border-t border-line">
-                        <td className="p-2 text-muted">{index + 1}</td>
-                        <td className="p-2">
-                          {c.firstName} {c.lastName}
-                          <span className="block text-xs text-muted">{c.email}</span>
-                        </td>
-                        <td className="p-2 text-right">{c.orders}</td>
-                        <td className="p-2 text-right whitespace-nowrap">{formatPrice(c.spent)}</td>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[400px] text-sm border border-line">
+                    <thead className="bg-surface text-left">
+                      <tr>
+                        <th className="p-2">#</th>
+                        <th className="p-2">Kupac</th>
+                        <th className="p-2 text-right">Porudžbina</th>
+                        <th className="p-2 text-right">Potrošeno</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {customers.map((c, index) => (
+                        <tr key={c.userId} className="border-t border-line">
+                          <td className="p-2 text-muted">{index + 1}</td>
+                          <td className="p-2">
+                            {c.firstName} {c.lastName}
+                            <span className="block text-xs text-muted">{c.email}</span>
+                          </td>
+                          <td className="p-2 text-right">{c.orders}</td>
+                          <td className="p-2 text-right whitespace-nowrap">{formatPrice(c.spent)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           </div>

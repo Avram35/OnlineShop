@@ -111,7 +111,7 @@ function AdminCategoriesPage() {
 
       <form onSubmit={handleSubmit} className="border border-line rounded p-4 mb-6 flex flex-col gap-3 max-w-md">
         <h2 className="font-semibold">{editId ? 'Izmena kategorije' : 'Nova kategorija'}</h2>
-        <FormField id="name" label="Naziv" value={name} onChange={(e) => setName(e.target.value)} />
+        <FormField id="name" maxLength={100} label="Naziv" value={name} onChange={(e) => setName(e.target.value)} />
         <div className="flex flex-col gap-1">
           <p className="text-sm font-medium">Nadkategorija</p>
           <Dropdown full value={parentId} onChange={setParentId} options={parentOptions} />

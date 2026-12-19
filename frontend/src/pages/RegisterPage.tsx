@@ -84,6 +84,7 @@ function RegisterPage() {
         <div className="grid grid-cols-2 gap-3">
           <FormField
             id="firstName"
+            maxLength={60}
             label="Ime"
             autoComplete="given-name"
             value={form.firstName}
@@ -92,6 +93,7 @@ function RegisterPage() {
           />
           <FormField
             id="lastName"
+            maxLength={60}
             label="Prezime"
             autoComplete="family-name"
             value={form.lastName}
@@ -101,6 +103,7 @@ function RegisterPage() {
         </div>
         <FormField
           id="email"
+          maxLength={254}
           label="Email"
           type="email"
           autoComplete="email"
@@ -110,6 +113,7 @@ function RegisterPage() {
         />
         <FormField
           id="password"
+          maxLength={72}
           label="Lozinka"
           type="password"
           autoComplete="new-password"
@@ -119,6 +123,7 @@ function RegisterPage() {
         />
         <FormField
           id="confirmPassword"
+          maxLength={72}
           label="Ponovite lozinku"
           type="password"
           autoComplete="new-password"
@@ -126,6 +131,13 @@ function RegisterPage() {
           onChange={handleChange}
           error={fieldErrors.confirmPassword}
         />
+
+        <p className="text-xs text-muted">
+          Pravljenjem naloga prihvatate da čuvamo vaše ime, prezime i email.{' '}
+          <Link to="/privatnost" className="underline">
+            Privatnost i lični podaci
+          </Link>
+        </p>
 
         {error && (
           <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2">{error}</p>

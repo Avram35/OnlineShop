@@ -156,6 +156,7 @@ function AdminUsersPage() {
       <div className="flex flex-wrap items-center gap-3 mb-5 text-sm">
         <input
           type="search"
+          maxLength={100}
           placeholder="Ime, prezime ili email"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}

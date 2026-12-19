@@ -13,6 +13,7 @@ function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
+  const [blocked, setBlocked] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -34,6 +35,10 @@ function LoginPage() {
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message)
+        if (err.status === 429) {
+          setBlocked(true)
+          setTimeout(() => setBlocked(false), err.retryAfter * 1000)
+        }
       } else {
         setError('Došlo je do greške.')
       }
@@ -49,6 +54,7 @@ function LoginPage() {
       <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-4">
         <FormField
           id="email"
+          maxLength={254}
           label="Email"
           type="email"
           autoComplete="email"
@@ -58,6 +64,7 @@ function LoginPage() {
         <div>
           <FormField
             id="password"
+            maxLength={72}
             label="Lozinka"
             type="password"
             autoComplete="current-password"
@@ -75,7 +82,7 @@ function LoginPage() {
 
         <button
           type="submit"
-          disabled={sending}
+          disabled={sending || blocked}
           className="bg-accent hover:bg-accent-dark disabled:opacity-60 text-white py-2 rounded font-medium"
         >
           {sending ? 'Prijavljivanje...' : 'Prijavi se'}

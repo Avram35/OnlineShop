@@ -22,6 +22,7 @@ function Footer() {
           <p className="font-semibold">Pomoć</p>
           <p className="text-muted">Dostava 2-4 radna dana</p>
           <p className="text-muted">Povraćaj u roku od 14 dana</p>
+          <Link to="/privatnost" className="text-muted hover:text-ink">Privatnost i lični podaci</Link>
         </div>
       </div>
 

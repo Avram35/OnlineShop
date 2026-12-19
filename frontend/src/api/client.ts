@@ -4,6 +4,7 @@ export class ApiError extends Error {
   status: number
   fields: Record<string, string>
   unavailable: UnavailableItem[] = []
+  retryAfter = 0
 
   constructor(status: number, message: string, fields: Record<string, string>) {
     super(message)
@@ -72,6 +73,12 @@ async function request(method: string, url: string, body?: object) {
     const error = new ApiError(response.status, message, fields)
     if (data && data.unavailable) {
       error.unavailable = data.unavailable
+    }
+    if (response.status === 429) {
+      error.retryAfter = Number(response.headers.get('Retry-After')) || 60
+    }
+    if (response.status === 401 && url !== '/auth/login') {
+      window.dispatchEvent(new Event('sesija-istekla'))
     }
     throw error
   }

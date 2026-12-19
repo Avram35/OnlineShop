@@ -223,6 +223,7 @@ function ModeratorOrderPage() {
                 </div>
                 <FormField
                   id="trackingNumber"
+                  maxLength={100}
                   label="Broj za praćenje"
                   value={trackingNumber}
                   onChange={(e) => setTrackingNumber(e.target.value)}

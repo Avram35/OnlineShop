@@ -51,6 +51,7 @@ function CatalogPage() {
   const [minInput, setMinInput] = useState(params.get('minPrice') || '')
   const [maxInput, setMaxInput] = useState(params.get('maxPrice') || '')
   const [priceError, setPriceError] = useState('')
+  const [showFilters, setShowFilters] = useState(false)
 
   useEffect(() => {
     getCategories()
@@ -158,6 +159,11 @@ function CatalogPage() {
     setParam('attributeIds', newIds.join(','))
   }
 
+  function chooseCategory(id: string) {
+    setParam('categoryId', id)
+    setShowFilters(false)
+  }
+
   function resetFilters() {
     setMinInput('')
     setMaxInput('')
@@ -186,25 +192,32 @@ function CatalogPage() {
 
   return (
     <div className="grid gap-8 md:grid-cols-[220px_1fr]">
-      <aside className="flex flex-col gap-6 text-sm">
+      <button
+        onClick={() => setShowFilters(!showFilters)}
+        className="md:hidden border border-ink rounded py-2 text-sm font-medium"
+      >
+        {showFilters ? 'Sakrij kategorije i filtere' : 'Kategorije i filteri'}
+      </button>
+
+      <aside className={(showFilters ? 'flex' : 'hidden') + ' md:flex flex-col gap-6 text-sm'}>
         <div>
           <h2 className="font-semibold mb-2">Kategorije</h2>
           <ul className="flex flex-col gap-1">
             <li>
-              <button onClick={() => setParam('categoryId', '')} className={getCategoryClass(0)}>
+              <button onClick={() => chooseCategory('')} className={getCategoryClass(0)}>
                 Sve kategorije
               </button>
             </li>
             {categories.map((c) => (
               <li key={c.id}>
-                <button onClick={() => setParam('categoryId', String(c.id))} className={getCategoryClass(c.id)}>
+                <button onClick={() => chooseCategory(String(c.id))} className={getCategoryClass(c.id)}>
                   {c.name}
                 </button>
                 <ul className="ml-3 mt-1 flex flex-col gap-1">
                   {c.children.map((child) => (
                     <li key={child.id}>
                       <button
-                        onClick={() => setParam('categoryId', String(child.id))}
+                        onClick={() => chooseCategory(String(child.id))}
                         className={getCategoryClass(child.id)}
                       >
                         {child.name}

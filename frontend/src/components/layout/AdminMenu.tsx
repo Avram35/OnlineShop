@@ -9,7 +9,7 @@ function getLinkClass({ isActive }: { isActive: boolean }) {
 
 function AdminMenu() {
   return (
-    <div className="flex gap-6 border-b border-line mb-6 text-sm">
+    <div className="flex gap-4 sm:gap-6 overflow-x-auto whitespace-nowrap border-b border-line mb-6 text-sm">
       <NavLink to="/admin" end className={getLinkClass}>
         Proizvodi
       </NavLink>

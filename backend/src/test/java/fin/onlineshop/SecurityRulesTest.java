@@ -39,6 +39,7 @@ class SecurityRulesTest {
     private static final Set<String> PUBLIC = Set.of(
             "POST /api/auth/register",
             "POST /api/auth/login",
+            "POST /api/auth/login/2fa",
             "GET /api/auth/me",
             "POST /api/auth/password-reset/request",
             "POST /api/auth/password-reset/confirm",

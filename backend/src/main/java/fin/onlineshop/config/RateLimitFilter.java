@@ -21,29 +21,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-// Ogranicenje broja zahteva po IP adresi za osetljive POST putanje.
-// Bez ovoga skripta (curl u petlji) moze da:
-//   - proba svih 10 000 brojeva porudzbine za poznat email (/api/orders/track) i procita tudje ime, telefon i adresu,
-//   - pravi porudzbine sa raznim emailovima i tako drzi celu zalihu rezervisanom (pretnja 15),
-//   - proba ukradene kartice kroz nove porudzbine, ili pogadja lozinke.
-// Jednostavno: brojac po (putanja, IP) u memoriji, prozor od 15 minuta. Pravo ogranicenje prijave sa sve duzim cekanjem
-// i zapisom u bazi je BEZ-01 (V5, posle MVP-a).
-// IP adresa: request.getRemoteAddr(). Iza Caddy-ja i nginx-a to je prava adresa posetioca iz X-Forwarded-For
-// (server.forward-headers-strategy: native preskace adrese kontejnera); Caddy odbacuje adresu koju posetilac sam podmetne.
-// Order -110: pre Spring Security-ja (-100), pa se broji i odbija svaki pokusaj, i onaj bez CSRF tokena ili prijave.
 @Component
 @Order(-110)
 public class RateLimitFilter extends OncePerRequestFilter {
 
     static final Duration WINDOW = Duration.ofMinutes(15);
-    private static final int MAX_TRACKED = 100_000;   // zastita memorije ako neko salje sa mnogo adresa
+    private static final int MAX_TRACKED = 100_000;
 
-    // POST putanja -> najvise zahteva po IP adresi u prozoru od 15 minuta
     record Rule(String name, PathPattern pattern, int limit) { }
 
     private static final PathPatternParser PARSER = new PathPatternParser();
     static final List<Rule> RULES = List.of(
             new Rule("login", PARSER.parse("/api/auth/login"), 20),
+            new Rule("login-2fa", PARSER.parse("/api/auth/login/2fa"), 20),
             new Rule("register", PARSER.parse("/api/auth/register"), 10),
             new Rule("checkout", PARSER.parse("/api/orders"), 10),
             new Rule("track", PARSER.parse("/api/orders/track"), 20),
@@ -99,7 +89,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    // broji zahtev; vraca 0 ako sme, inace koliko sekundi do kraja prozora
     private long hit(String key, int limit)
     {
         long now = clock.millis();

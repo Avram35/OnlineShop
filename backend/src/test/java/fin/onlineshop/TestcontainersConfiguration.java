@@ -7,6 +7,8 @@ import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.mariadb.MariaDBContainer;
 import org.testcontainers.utility.DockerImageName;
 
+import java.util.Base64;
+
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
@@ -27,7 +29,7 @@ public class TestcontainersConfiguration {
 			registry.add("shop.upload-dir", () -> "target/test-uploads");
 			registry.add("shop.rate-limit.enabled", () -> "false");
 			registry.add("shop.password-reset-log-link", () -> "true");
-
+			registry.add("shop.two-factor.key", () -> Base64.getEncoder().encodeToString(new byte[32]));
 		};
 	}
 

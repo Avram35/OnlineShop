@@ -1,6 +1,10 @@
 package fin.onlineshop.auth.service;
 
+import fin.onlineshop.common.ApiException;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 import java.time.Clock;
@@ -31,6 +35,17 @@ public class LoginThrottle {
     {
         this.clock = clock;
         this.maxTracked = maxTracked;
+    }
+
+    public void check(String key, HttpServletResponse response)
+    {
+        long wait = tryAttempt(key);
+        if (wait > 0)
+        {
+            response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(wait));
+            String time = wait < 60 ? wait + " s" : (wait + 59) / 60 + " min";
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Previše pokušaja. Pokušajte ponovo za " + time + "!");
+        }
     }
 
     public long tryAttempt(String key)

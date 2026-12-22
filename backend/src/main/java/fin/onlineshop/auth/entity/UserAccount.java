@@ -20,7 +20,7 @@ public class UserAccount {
 
     private String email;
 
-    private String passwordHash;// BCrypt
+    private String passwordHash;
 
     private String firstName;
 
@@ -34,8 +34,13 @@ public class UserAccount {
 
     private LocalDateTime deletedAt;     
 
+    private String totpSecret;
+
+    private boolean totpEnabled;
+
+    private Long totpLastStep;
+
     protected UserAccount() {
-        // za JPA
     }
 
     public UserAccount(String email, String passwordHash, String firstName, String lastName) {
@@ -67,4 +72,15 @@ public class UserAccount {
 
     public LocalDateTime getDeletedAt() { return deletedAt; }
     public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
+
+    public String getTotpSecret() { return totpSecret; }
+    public void setTotpSecret(String totpSecret) { this.totpSecret = totpSecret; }
+
+    public boolean isTotpEnabled() { return totpEnabled; }
+    public void setTotpEnabled(boolean totpEnabled) { this.totpEnabled = totpEnabled; }
+
+    public Long getTotpLastStep() { return totpLastStep; }
+    public void setTotpLastStep(Long totpLastStep) { this.totpLastStep = totpLastStep; }
+
+    public boolean needsTwoFactor() { return totpEnabled && role == Role.ADMIN; }
 }

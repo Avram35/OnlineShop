@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
-import { getModeratorOrder, markCashPaid, markDelivered, shipOrder } from '../api/moderator'
+import { cancelOrder, getModeratorOrder, markCashPaid, markDelivered, shipOrder } from '../api/moderator'
 import type { ModeratorOrder } from '../api/types'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
 import type { ConfirmRequest } from '../components/ui/ConfirmDialog'
@@ -20,6 +20,7 @@ function ModeratorOrderPage() {
   const [error, setError] = useState('')
   const [courier, setCourier] = useState('')
   const [trackingNumber, setTrackingNumber] = useState('')
+  const [reason, setReason] = useState('')
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [actionError, setActionError] = useState('')
   const [sending, setSending] = useState(false)
@@ -82,6 +83,35 @@ function ModeratorOrderPage() {
       confirmText: 'Upiši naplatu',
       action: handleCashPaid,
     })
+  }
+
+  function askCancel() {
+    setActionError('')
+    if (reason.trim() === '') {
+      setFieldErrors({ reason: 'Unesite razlog otkazivanja.' })
+      return
+    }
+    setFieldErrors({})
+    setConfirm({
+      title: 'Otkazivanje porudžbine',
+      message: 'Porudžbina će biti otkazana, a kupcu će biti poslat email sa razlogom. Ako je plaćeno karticom, novac se vraća kupcu.',
+      confirmText: 'Otkaži porudžbinu',
+      danger: true,
+      action: handleCancel,
+    })
+  }
+
+  async function handleCancel() {
+    setActionError('')
+    setSending(true)
+    try {
+      const result = await cancelOrder(Number(id), reason.trim())
+      setData(result)
+      setReason('')
+    } catch (err) {
+      showError(err)
+    }
+    setSending(false)
   }
 
   async function handleDelivered() {
@@ -237,6 +267,39 @@ function ModeratorOrderPage() {
                   {sending ? 'Slanje...' : 'Pošalji porudžbinu'}
                 </button>
               </form>
+            )}
+
+            {canEdit && canShip && (
+              <div className="flex flex-col gap-2 mt-6 pt-4 border-t border-line">
+                <label htmlFor="reason" className="text-sm font-medium">
+                  Razlog otkazivanja
+                </label>
+                <textarea
+                  id="reason"
+                  rows={3}
+                  maxLength={300}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Na primer: Kupac se ne javlja"
+                  className={
+                    'border rounded px-3 py-2 outline-none focus:border-ink ' +
+                    (fieldErrors.reason ? 'border-red-500' : 'border-line')
+                  }
+                />
+                <div className="flex justify-between text-xs text-muted">
+                  <span>Kupac će videti ovaj razlog u emailu.</span>
+                  <span>{reason.length}/300</span>
+                </div>
+                {fieldErrors.reason && <p className="text-sm text-red-600">{fieldErrors.reason}</p>}
+                <button
+                  type="button"
+                  onClick={askCancel}
+                  disabled={sending}
+                  className="border border-red-600 text-red-600 hover:bg-red-50 rounded py-2 disabled:opacity-60"
+                >
+                  Otkaži porudžbinu
+                </button>
+              </div>
             )}
 
             {canEdit && canDeliver && (

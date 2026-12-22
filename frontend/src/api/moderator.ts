@@ -41,6 +41,10 @@ export async function markCashPaid(id: number): Promise<ModeratorOrder> {
   return api.post('/moderator/orders/' + id + '/cash-payment')
 }
 
+export async function cancelOrder(id: number, reason: string): Promise<ModeratorOrder> {
+  return api.post('/moderator/orders/' + id + '/cancel', { reason: reason })
+}
+
 export async function getReturns(status: string, page: number): Promise<ReturnList> {
   let url = '/moderator/returns?page=' + page + '&size=20'
   if (status !== '') {

@@ -45,6 +45,8 @@ shop:
   return-days: 14
   password-reset-minutes: 60
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  two-factor:
+    key: ${TOTP_KEY:}
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}
   payment-provider:

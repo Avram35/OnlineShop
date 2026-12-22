@@ -2,6 +2,7 @@ package fin.onlineshop.audit;
 
 import com.jayway.jsonpath.JsonPath;
 import fin.onlineshop.TestcontainersConfiguration;
+import fin.onlineshop.audit.service.AuditCleanupJob;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,6 +45,9 @@ class AuditLogTest {
 
     @Autowired
     EntityManager entityManager;
+
+    @Autowired
+    AuditCleanupJob cleanupJob;
 
     private final String email = "audit-" + UUID.randomUUID() + "@test.rs";
 
@@ -182,6 +186,19 @@ class AuditLogTest {
 
         mvc.perform(get("/api/admin/audit-log")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/admin/audit-log").session(customer)).andExpect(status().is4xxClientError());
+    }
+
+    @Test
+    void onlyRecordsOlderThanOneYearAreDeleted() throws Exception
+    {
+        register(email);
+        entityManager.flush();
+        jdbc.update("INSERT INTO AuditLog (Action, CreatedAt) VALUES ('LOGIN_FAILED', NOW() - INTERVAL 13 MONTH), ('LOGIN_FAILED', NOW() - INTERVAL 11 MONTH)");
+        int before = count();
+
+        cleanupJob.deleteOldRecords();
+        assertThat(count()).isEqualTo(before - 1);
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM AuditLog WHERE CreatedAt < NOW() - INTERVAL 10 MONTH")).hasMessageContaining("append-only");
     }
 
     @Test

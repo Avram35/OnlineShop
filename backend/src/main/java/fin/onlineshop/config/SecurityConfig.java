@@ -52,6 +52,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/cart/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/orders", "/api/orders/track", "/api/orders/*/cancel", "/api/orders/*/payment", "/api/orders/*/return").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/orders/*").permitAll()
+                        .requestMatchers(HttpMethod.DELETE, "/api/account").hasRole("CUSTOMER")
                         .requestMatchers("/api/admin/2fa/**").hasRole("ADMIN")
                         .requestMatchers("/api/admin/**").access(new RoleAccess(adminNeedsTwoFactor, "ADMIN"))
                         .requestMatchers(HttpMethod.GET, "/api/moderator/**").access(new RoleAccess(adminNeedsTwoFactor, "MODERATOR", "ADMIN"))

@@ -86,10 +86,11 @@ public class OrderService {
         this.reservationMinutes = reservationMinutes;
     }
 
-
     public OrderCreatedResponse checkout(CurrentUser user, CheckoutRequest body, HttpServletRequest request, HttpServletResponse response)
     {
-        UserAccount account = user == null ? null : userAccountRepository.getReferenceById(user.getId());
+        UserAccount account = user == null ? null : userAccountRepository.findForUpdate(user.getId())
+                .filter(a -> a.isActive() && a.getDeletedAt() == null)
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Niste prijavljeni!"));
         String email = user != null ? user.getUsername() : guestEmail(body);
         if (body.recipientName().strip().length() < 2)
         {
@@ -177,7 +178,6 @@ public class OrderService {
         return number;
     }
 
-
     @Transactional(readOnly = true)
     public Page<OrderSummary> myOrders(CurrentUser user, Pageable pageable)
     {
@@ -212,7 +212,6 @@ public class OrderService {
         return toDetail(order);
     }
 
-
     public OrderDetailResponse cancel(CurrentUser user, Long id, HttpServletRequest request)
     {
         CustomerOrder order = orderRepository.findByIdForUpdate(id)
@@ -229,7 +228,6 @@ public class OrderService {
         order.changeStatus(OrderStatus.CANCELLED, changedBy, "Otkazao kupac");
         return toDetail(order);
     }
-
 
     public int cancelExpiredReservations()
     {
@@ -253,7 +251,6 @@ public class OrderService {
                     }
                 });
     }
-
 
     public boolean canAccess(CustomerOrder order, CurrentUser user, HttpServletRequest request)
     {

@@ -12,7 +12,6 @@ import fin.onlineshop.common.Hashing;
 import java.util.Collection;
 import java.util.List;
 
-// Ono sto se posle prijave cuva u sesiji: Id, email i uloga.
 public class CurrentUser implements UserDetails, CredentialsContainer {
 
     private final Long id;
@@ -32,11 +31,9 @@ public class CurrentUser implements UserDetails, CredentialsContainer {
         this.passwordStamp = stampOf(account);
     }
 
-    // Otisak lozinke u trenutku prijave (SHA-256 BCrypt hesa, ne sam hes).
-    // Kad se lozinka promeni, otisak u starim sesijama vise ne odgovara bazi (SessionCheckFilter).
     public static String stampOf(UserAccount account)
     {
-        return Hashing.sha256(account.getPasswordHash());
+        return Hashing.sha256(account.getPasswordHash() + (account.isTotpEnabled() ? "|2fa" : ""));
     }
 
     public String getPasswordStamp() { return passwordStamp; }
@@ -61,5 +58,5 @@ public class CurrentUser implements UserDetails, CredentialsContainer {
     public boolean isEnabled() { return enabled; }
 
     @Override
-    public void eraseCredentials() { passwordHash = null; } //Hash lozinke se brise cim se prijava zavrsi.
+    public void eraseCredentials() { passwordHash = null; }
 }

@@ -210,4 +210,17 @@ class PasswordControllerTest {
         mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isNoContent());
         mvc.perform(get("/api/orders").session(session)).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void guessingCurrentPasswordIsSlowedDown() throws Exception
+    {
+        MockHttpSession session = register(newEmail());
+        for (int i = 0; i < 5; i++)
+        {
+            send(put("/api/account/password").session(session), "{\"currentPassword\":\"pogresnaLozinka1\",\"newPassword\":\"" + NEW_PASSWORD + "\"}")
+                    .andExpect(status().isBadRequest());
+        }
+        send(put("/api/account/password").session(session), "{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"" + NEW_PASSWORD + "\"}")
+                .andExpect(status().isTooManyRequests());
+    }
 }

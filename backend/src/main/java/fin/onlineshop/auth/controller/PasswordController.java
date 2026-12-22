@@ -6,6 +6,7 @@ import fin.onlineshop.auth.dto.PasswordResetRequest;
 import fin.onlineshop.auth.entity.UserAccount;
 import fin.onlineshop.auth.security.CurrentUser;
 import fin.onlineshop.auth.security.LoginSession;
+import fin.onlineshop.auth.service.LoginThrottle;
 import fin.onlineshop.auth.service.PasswordService;
 import fin.onlineshop.common.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,9 +25,11 @@ public class PasswordController {
 
     private final PasswordService passwordService;
     private final LoginSession loginSession;
+    private final LoginThrottle throttle;
 
-    public PasswordController(PasswordService passwordService, LoginSession loginSession)
+    public PasswordController(PasswordService passwordService, LoginSession loginSession, LoginThrottle throttle)
     {
+        this.throttle = throttle;
         this.passwordService = passwordService;
         this.loginSession = loginSession;
     }
@@ -54,7 +57,10 @@ public class PasswordController {
         {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Niste prijavljeni!");
         }
+        String key = "change-password|" + principal.getId();
+        throttle.check(key, response);
         UserAccount account = passwordService.changePassword(principal, body.currentPassword(), body.newPassword());
+        throttle.success(key);
         loginSession.open(new CurrentUser(account), request, response);
     }
 }

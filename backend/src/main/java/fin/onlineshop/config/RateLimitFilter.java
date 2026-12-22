@@ -36,25 +36,29 @@ public class RateLimitFilter extends OncePerRequestFilter {
             new Rule("login-2fa", PARSER.parse("/api/auth/login/2fa"), 20),
             new Rule("register", PARSER.parse("/api/auth/register"), 10),
             new Rule("checkout", PARSER.parse("/api/orders"), 10),
+            new Rule("cancel", PARSER.parse("/api/orders/*/cancel"), 20),
+            new Rule("return", PARSER.parse("/api/orders/*/return"), 10),
             new Rule("track", PARSER.parse("/api/orders/track"), 20),
             new Rule("payment", PARSER.parse("/api/orders/*/payment"), 20),
             new Rule("reset-request", PARSER.parse("/api/auth/password-reset/request"), 10),
             new Rule("reset-confirm", PARSER.parse("/api/auth/password-reset/confirm"), 20));
 
-    private record Window(long start, int count) { }
+    private record Window(long start, int count, boolean blocked) { }
 
     private final boolean enabled;
     private final Clock clock;
+    private final int maxTracked;
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
 
     @Autowired
     public RateLimitFilter(@Value("${shop.rate-limit.enabled:true}") boolean enabled)
     {
-        this(enabled, Clock.systemUTC());
+        this(enabled, Clock.systemUTC(), MAX_TRACKED);
     }
 
-    RateLimitFilter(boolean enabled, Clock clock)
+    RateLimitFilter(boolean enabled, Clock clock, int maxTracked)
     {
+        this.maxTracked = maxTracked;
         this.enabled = enabled;
         this.clock = clock;
     }
@@ -92,17 +96,17 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private long hit(String key, int limit)
     {
         long now = clock.millis();
-        if (windows.size() > MAX_TRACKED)
+        if (windows.size() >= maxTracked)
         {
             windows.values().removeIf(w -> now - w.start() >= WINDOW.toMillis());
-            if (windows.size() > MAX_TRACKED)
+            if (windows.size() >= maxTracked)
             {
-                windows.clear();
+                windows.values().removeIf(w -> !w.blocked());
             }
         }
 
         Window window = windows.compute(key, (k, w) ->
-                w == null || now - w.start() >= WINDOW.toMillis() ? new Window(now, 1) : new Window(w.start(), w.count() + 1));
+                w == null || now - w.start() >= WINDOW.toMillis() ? new Window(now, 1, false) : new Window(w.start(), w.count() + 1, w.count() >= limit));
 
         if (window.count() <= limit)
         {

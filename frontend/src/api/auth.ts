@@ -8,8 +8,16 @@ export interface RegisterData {
   password: string
 }
 
-export function loginUser(email: string, password: string): Promise<User> {
+export interface TwoFactorRequired {
+  twoFactorRequired: boolean
+}
+
+export function loginUser(email: string, password: string): Promise<User | TwoFactorRequired> {
   return api.post('/auth/login', { email: email, password: password })
+}
+
+export function loginWithCode(code: string): Promise<User> {
+  return api.post('/auth/login/2fa', { code: code })
 }
 
 export function registerUser(data: RegisterData): Promise<User> {

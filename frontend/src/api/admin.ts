@@ -72,6 +72,37 @@ export async function updateAttribute(id: number, name: string, value: string) {
   return api.put('/admin/attributes/' + id, { name: name, value: value })
 }
 
+export interface TwoFactorStatus {
+  enabled: boolean
+  required: boolean
+  backupCodesLeft: number
+}
+
+export interface TwoFactorSetup {
+  secret: string
+  otpauthUri: string
+}
+
+export async function getTwoFactorStatus(): Promise<TwoFactorStatus> {
+  return api.get('/admin/2fa')
+}
+
+export async function startTwoFactorSetup(password: string): Promise<TwoFactorSetup> {
+  return api.post('/admin/2fa/setup', { password: password })
+}
+
+export async function enableTwoFactor(code: string): Promise<{ backupCodes: string[] }> {
+  return api.post('/admin/2fa/enable', { code: code })
+}
+
+export async function newBackupCodes(password: string, code: string): Promise<{ backupCodes: string[] }> {
+  return api.post('/admin/2fa/backup-codes', { password: password, code: code })
+}
+
+export async function disableTwoFactor(password: string, code: string) {
+  return api.post('/admin/2fa/disable', { password: password, code: code })
+}
+
 export interface AdminUserList {
   items: AdminUser[]
   page: number

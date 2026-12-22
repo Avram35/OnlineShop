@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getCurrentUser, loginUser, loginWithCode, logoutUser, registerUser, type RegisterData } from '../api/auth'
+import { deleteMyAccount, getCurrentUser, loginUser, loginWithCode, logoutUser, registerUser, type RegisterData } from '../api/auth'
 import type { User } from '../api/types'
 import { AuthContext } from './AuthContext'
 
@@ -51,8 +51,13 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null)
   }
 
+  async function deleteAccount(password: string) {
+    await deleteMyAccount(password)
+    setUser(null)
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, loginSecondStep, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, loginSecondStep, register, logout, deleteAccount }}>
       {children}
     </AuthContext.Provider>
   )

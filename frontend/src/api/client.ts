@@ -102,7 +102,7 @@ export const api = {
   patch(url: string, body?: object) {
     return request('PATCH', url, body)
   },
-  delete(url: string) {
-    return request('DELETE', url)
+  delete(url: string, body?: object) {
+    return request('DELETE', url, body)
   },
 }

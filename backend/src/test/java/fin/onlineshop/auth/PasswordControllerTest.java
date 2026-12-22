@@ -28,7 +28,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// zaboravljena lozinka, link u logu i promena uz staru lozinku.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -84,7 +83,6 @@ class PasswordControllerTest {
         return send(post("/api/auth/password-reset/confirm"), "{\"token\":\"" + token + "\",\"newPassword\":\"" + newPassword + "\"}");
     }
 
-    // poslednji link za ovaj email iz loga backenda
     private static String linkToken(CapturedOutput output, String email)
     {
         Matcher m = Pattern.compile(Pattern.quote(email) + "\\): \\S*/reset-lozinke\\?token=([A-Za-z0-9_-]{43})").matcher(output.getOut());
@@ -103,20 +101,17 @@ class PasswordControllerTest {
         String email = newEmail();
         MockHttpSession oldSession = register(email);
 
-        // email sa velikim slovima je isti nalog; link je u logu i vodi na stranicu frontenda
         requestReset(" " + email.toUpperCase() + " ");
         String token = linkToken(output, email);
         assertThat(output.getOut()).contains("/reset-lozinke?token=" + token);
 
         confirm(token, NEW_PASSWORD).andExpect(status().isNoContent());
 
-        // sesija otvorena pre reseta vise ne vazi
-        mvc.perform(get("/api/auth/me").session(oldSession)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/me").session(oldSession)).andExpect(status().isNoContent());
 
         login(email, PASSWORD).andExpect(status().isUnauthorized());
         login(email, NEW_PASSWORD).andExpect(status().isOk());
 
-        // link vazi samo jednom
         confirm(token, "trecaLozinka123")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(INVALID_LINK));
@@ -130,7 +125,6 @@ class PasswordControllerTest {
         requestReset(email);
         assertThat(output.getOut()).doesNotContain(email);
 
-        // deaktiviran nalog takodje ne dobija link
         String inactive = newEmail();
         register(inactive);
         jdbc.update("UPDATE UserAccount SET Active = FALSE WHERE Email = ?", inactive);
@@ -145,7 +139,6 @@ class PasswordControllerTest {
     @Test
     void badExpiredAndReplacedLinksAreRejected(CapturedOutput output) throws Exception
     {
-        // izmisljen token, pogresan oblik, bez tokena
         confirm("a".repeat(43), NEW_PASSWORD).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value(INVALID_LINK));
         confirm("abc", NEW_PASSWORD).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value(INVALID_LINK));
         send(post("/api/auth/password-reset/confirm"), "{\"newPassword\":\"" + NEW_PASSWORD + "\"}")
@@ -154,13 +147,11 @@ class PasswordControllerTest {
         String email = newEmail();
         register(email);
 
-        // istekao link (stariji od sat vremena)
         requestReset(email);
         String expired = linkToken(output, email);
         jdbc.update("UPDATE PasswordResetToken t JOIN UserAccount u ON u.Id = t.UserAccountId SET t.ExpiresAt = '2000-01-01' WHERE u.Email = ?", email);
         confirm(expired, NEW_PASSWORD).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value(INVALID_LINK));
 
-        // novi zahtev ponistava prethodni link
         requestReset(email);
         String first = linkToken(output, email);
         requestReset(email);
@@ -168,7 +159,6 @@ class PasswordControllerTest {
         assertThat(second).isNotEqualTo(first);
         confirm(first, NEW_PASSWORD).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value(INVALID_LINK));
 
-        // kratka i preduga lozinka (40 slova "š" = 80 bajtova); link ostaje vazeci
         confirm(second, "kratka").andExpect(status().isBadRequest()).andExpect(jsonPath("$.fields.newPassword").exists());
         confirm(second, "š".repeat(40)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.fields.newPassword").value("Lozinka je predugačka!"));
         login(email, PASSWORD).andExpect(status().isOk());
@@ -201,9 +191,8 @@ class PasswordControllerTest {
                 .andExpect(status().isNoContent())
                 .andReturn().getRequest().getSession(false);
 
-        // ova sesija ostaje prijavljena, drugi uredjaj je odjavljen
         mvc.perform(get("/api/auth/me").session(changed)).andExpect(status().isOk()).andExpect(jsonPath("$.email").value(email));
-        mvc.perform(get("/api/auth/me").session(otherDevice)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/me").session(otherDevice)).andExpect(status().isNoContent());
 
         login(email, PASSWORD).andExpect(status().isUnauthorized());
         login(email, NEW_PASSWORD).andExpect(status().isOk());
@@ -218,7 +207,7 @@ class PasswordControllerTest {
 
         jdbc.update("UPDATE UserAccount SET Active = FALSE WHERE Email = ?", email);
 
-        mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isNoContent());
         mvc.perform(get("/api/orders").session(session)).andExpect(status().isUnauthorized());
     }
 }

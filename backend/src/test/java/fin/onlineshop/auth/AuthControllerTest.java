@@ -20,13 +20,11 @@ import java.util.UUID;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// registracija -> me -> odjava -> prijava, plus greske i CSRF.
-// Sveze okruzenje i prvi test prvi: csrf() iz spring-security-test trajno menja CSRF repozitorijum u filteru,
-// pa posle bilo kog testa koji ga koristi pravi kolacic XSRF-TOKEN vise ne bi stizao.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -39,7 +37,6 @@ class AuthControllerTest {
     @Autowired
     MockMvc mvc;
 
-    // svaki test svoj email, jer svi testovi dele istu bazu
     private static String newEmail() 
     {
         return "kupac-" + UUID.randomUUID() + "@test.rs";
@@ -70,11 +67,11 @@ class AuthControllerTest {
 
     @Test
     @Order(1)
-    void firstGetSendsCsrfCookieAndAnonymousMeIs401() throws Exception 
+    void firstGetSendsCsrfCookieAndAnonymousMeIs204() throws Exception
     {
         mvc.perform(get("/api/auth/me"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").value("Niste prijavljeni!"))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""))
                 .andExpect(cookie().exists("XSRF-TOKEN"));
     }
 
@@ -83,7 +80,6 @@ class AuthControllerTest {
     {
         String email = newEmail();
 
-        // registracija: 201, uloga uvek CUSTOMER, korisnik je odmah prijavljen
         MvcResult registered = mvc.perform(post("/api/auth/register").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registerJson(email, PASSWORD)))
@@ -99,13 +95,11 @@ class AuthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value(email));
 
-        // odjava: 204, posle toga ista sesija vise ne vazi
         mvc.perform(post("/api/auth/logout").with(csrf()).session(session))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/auth/me").session(session))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isNoContent());
 
-        // prijava; email sa velikim slovima i razmakom je isti nalog
         MvcResult loggedIn = mvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginJson("  " + email.toUpperCase() + " ", PASSWORD)))
@@ -175,11 +169,9 @@ class AuthControllerTest {
     @Test
     void adminPathsAreClosed() throws Exception 
     {
-        // gost: 401
         mvc.perform(get("/api/admin/users"))
                 .andExpect(status().isUnauthorized());
 
-        // kupac: 403
         MockHttpSession session = (MockHttpSession) register(newEmail()).getRequest().getSession(false);
         mvc.perform(get("/api/admin/users").session(session))
                 .andExpect(status().isForbidden());

@@ -26,18 +26,15 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import java.io.IOException;
 
 @Configuration
-@EnableMethodSecurity// za @PreAuthorize u kasnijim granama
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contextRepository, UserAccountRepository users) throws Exception {
         http
-                // Sesija u kolacicu (JSESSIONID, HttpOnly). Prijavu radi AuthController.
                 .securityContext(context -> context.securityContextRepository(contextRepository))
-                // sesija prestaje da vazi kad se lozinka promeni ili nalog deaktivira
                 .addFilterAfter(new SessionCheckFilter(users), BasicAuthenticationFilter.class)
 
-                // CSRF za React: token u kolacicu XSRF-TOKEN (citljiv iz JS-a), nazad stize u X-XSRF-TOKEN
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
@@ -45,18 +42,17 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/error").permitAll()
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/catalog/**").permitAll()
-                        .requestMatchers("/api/cart/**").permitAll()    // korpa gosta
-                        // porudzbina gosta: kupovina, pracenje, pregled i otkazivanje; vlasnistvo proverava OrderService
+                        .requestMatchers("/api/cart/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/orders", "/api/orders/track", "/api/orders/*/cancel", "/api/orders/*/payment", "/api/orders/*/return").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/orders/*").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/moderator/**").hasAnyRole("MODERATOR", "ADMIN")   // admin sme da gleda
-                        .requestMatchers("/api/moderator/**").hasRole("MODERATOR")                            // a menja samo moderator
+                        .requestMatchers(HttpMethod.GET, "/api/moderator/**").hasAnyRole("MODERATOR", "ADMIN")
+                        .requestMatchers("/api/moderator/**").hasRole("MODERATOR")
                         .anyRequest().authenticated())
 
-                // JSON umesto preusmeravanja na stranicu za prijavu ili prozora za lozinku
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, e) -> writeError(response, HttpStatus.UNAUTHORIZED, "Niste prijavljeni!"))
                         .accessDeniedHandler((request, response, e) -> writeError(response, HttpStatus.FORBIDDEN, e instanceof CsrfException
@@ -64,7 +60,7 @@ public class SecurityConfig {
                                         : "Nemate pravo pristupa!")))
 
                 .logout(logout -> logout
-                        .logoutUrl("/api/auth/logout")                  // samo POST, uz CSRF token
+                        .logoutUrl("/api/auth/logout")
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
                         .deleteCookies("JSESSIONID"));
 
@@ -85,7 +81,6 @@ public class SecurityConfig {
         return new ProviderManager(provider);
     }
 
-    // AuthController posle prijave ovde upisuje ko je prijavljen; sledeci zahtevi ga citaju iz sesije
     @Bean
     SecurityContextRepository securityContextRepository() 
     {

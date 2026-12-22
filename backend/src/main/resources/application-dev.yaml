@@ -4,3 +4,12 @@ spring:
     out-of-order: true
 shop:
   password-reset-log-link: true
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    csrf:
+      enabled: true
+    operations-sorter: alpha
+    tags-sorter: alpha

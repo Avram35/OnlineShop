@@ -82,5 +82,18 @@ public class UserAccount {
     public Long getTotpLastStep() { return totpLastStep; }
     public void setTotpLastStep(Long totpLastStep) { this.totpLastStep = totpLastStep; }
 
+    public void anonymize(String email, String passwordHash)
+    {
+        this.email = email;
+        this.passwordHash = passwordHash;
+        this.firstName = "Obrisan";
+        this.lastName = "korisnik";
+        this.active = false;
+        this.deletedAt = LocalDateTime.now();
+        this.totpSecret = null;
+        this.totpEnabled = false;
+        this.totpLastStep = null;
+    }
+
     public boolean needsTwoFactor() { return totpEnabled && role == Role.ADMIN; }
 }

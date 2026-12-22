@@ -7,9 +7,11 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.Optional;
 
 public interface ReturnRequestRepository extends JpaRepository<ReturnRequest, Long> {
@@ -18,11 +20,15 @@ public interface ReturnRequestRepository extends JpaRepository<ReturnRequest, Lo
 
     boolean existsByOrderId(Long orderId);
 
-    // lista za moderatora (indeks IX_ReturnRequest_Status_RequestedAt)
+    boolean existsByOrderUserAccountIdAndStatusIn(Long userAccountId, Collection<ReturnStatus> statuses);
+
     Page<ReturnRequest> findByStatus(ReturnStatus status, Pageable pageable);
 
-    // dva moderatora ne mogu istovremeno da odluce o istom zahtevu
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from ReturnRequest r where r.id = :id")
     Optional<ReturnRequest> findByIdForUpdate(@Param("id") Long id);
+
+    @Modifying(flushAutomatically = true)
+    @Query("update ReturnRequest r set r.reason = 'Obrisano' where r.order.id in (select o.id from CustomerOrder o where o.userAccount.id = :userId)")
+    void anonymizeByUser(@Param("userId") Long userId);
 }

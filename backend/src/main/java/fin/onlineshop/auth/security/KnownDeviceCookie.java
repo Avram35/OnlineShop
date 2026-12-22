@@ -54,12 +54,22 @@ public class KnownDeviceCookie {
     {
         String device = deviceId(request, account).orElseGet(Hashing::newToken);
         String expires = String.valueOf(Instant.now().plus(VALID_FOR).getEpochSecond());
-        ResponseCookie cookie = ResponseCookie.from(PREFIX + account.getId(), device + "." + expires + "." + sign(device, expires, account))
+        set(response, account.getId(), device + "." + expires + "." + sign(device, expires, account), VALID_FOR);
+    }
+
+    public void forget(HttpServletResponse response, Long accountId)
+    {
+        set(response, accountId, "", Duration.ZERO);
+    }
+
+    private void set(HttpServletResponse response, Long accountId, String value, Duration maxAge)
+    {
+        ResponseCookie cookie = ResponseCookie.from(PREFIX + accountId, value)
                 .httpOnly(true)
                 .secure(secure)
                 .sameSite("Lax")
                 .path(PATH)
-                .maxAge(VALID_FOR)
+                .maxAge(maxAge)
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }

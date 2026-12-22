@@ -15,7 +15,10 @@ public interface CartRepository extends JpaRepository<Cart, Long> {
 
     Optional<Cart> findBySessionToken(String sessionTokenHash);
 
-    // stare korpe gostiju (stavke brise baza: ON DELETE CASCADE)
+    @Modifying(flushAutomatically = true)
+    @Query("delete from Cart c where c.userAccount.id = :userId")
+    void deleteByUser(@Param("userId") Long userId);
+
     @Modifying
     @Query("delete from Cart c where c.userAccount is null and c.updatedAt < :before")
     int deleteGuestCartsUpdatedBefore(@Param("before") LocalDateTime before);

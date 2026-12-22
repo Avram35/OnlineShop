@@ -1,5 +1,6 @@
 package fin.onlineshop.auth.service;
 
+import fin.onlineshop.audit.service.AuditService;
 import fin.onlineshop.auth.entity.UserAccount;
 import fin.onlineshop.auth.repository.PasswordResetTokenRepository;
 import fin.onlineshop.auth.repository.UserAccountRepository;
@@ -41,7 +42,7 @@ class PasswordServiceLogTest {
 
     private PasswordService service(boolean logLink)
     {
-        return new PasswordService(usersWithAccount(), mock(PasswordResetTokenRepository.class), mock(PasswordEncoder.class),
+        return new PasswordService(usersWithAccount(), mock(PasswordResetTokenRepository.class), mock(PasswordEncoder.class), mock(AuditService.class),
                 "https://shop.example.com", 60, logLink);
     }
 
@@ -73,6 +74,7 @@ class PasswordServiceLogTest {
                 .withBean(UserAccountRepository.class, PasswordServiceLogTest::usersWithAccount)
                 .withBean(PasswordResetTokenRepository.class, () -> mock(PasswordResetTokenRepository.class))
                 .withBean(PasswordEncoder.class, () -> mock(PasswordEncoder.class))
+                .withBean(AuditService.class, () -> mock(AuditService.class))
                 .withBean(PasswordService.class)
                 .run(context -> context.getBean(PasswordService.class).requestReset(EMAIL));
 

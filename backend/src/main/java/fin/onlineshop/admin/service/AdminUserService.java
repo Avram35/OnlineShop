@@ -2,6 +2,8 @@ package fin.onlineshop.admin.service;
 
 import fin.onlineshop.admin.dto.AdminUserFilter;
 import fin.onlineshop.admin.dto.AdminUserResponse;
+import fin.onlineshop.audit.entity.AuditAction;
+import fin.onlineshop.audit.service.AuditService;
 import fin.onlineshop.auth.entity.Role;
 import fin.onlineshop.auth.entity.UserAccount;
 import fin.onlineshop.auth.repository.UserAccountRepository;
@@ -19,23 +21,22 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
-// Korisnici za admina: lista, promena uloge, deaktivacija.
-// Uvek mora ostati bar jedan aktivan administrator, i kad admin menja samog sebe.
-// Promena uloge ili deaktivacija odjavljuje tog korisnika (SessionCheckFilter).
 @Service
 public class AdminUserService {
 
     private static final String LAST_ADMIN = "Mora ostati bar jedan aktivan administrator!";
 
     private final UserAccountRepository users;
+    private final AuditService audit;
 
-    public AdminUserService(UserAccountRepository users)
+    public AdminUserService(UserAccountRepository users, AuditService audit)
     {
+        this.audit = audit;
         this.users = users;
     }
 
-    // najnoviji prvi; redosled ne bira klijent (da se ne sortira po kolonama kao sto je hes lozinke)
     @Transactional(readOnly = true)
     public Page<AdminUserResponse> list(AdminUserFilter filter, Pageable pageable)
     {
@@ -46,13 +47,14 @@ public class AdminUserService {
     @Transactional
     public AdminUserResponse changeRole(Long id, Role role)
     {
-        List<UserAccount> activeAdmins = users.lockActiveAdmins(); // uvek prvo admini, pa korisnik: isti redosled zakljucavanja
+        List<UserAccount> activeAdmins = users.lockActiveAdmins();
         UserAccount account = find(id);
 
         if (role != Role.ADMIN && activeAdmins.contains(account) && activeAdmins.size() <= 1)
         {
             throw new ApiException(HttpStatus.CONFLICT, LAST_ADMIN);
         }
+        audit.recordChange(AuditAction.ROLE_CHANGED, AuditService.user(id), Map.of("role", account.getRole()), Map.of("role", role));
         account.setRole(role);
         return AdminUserResponse.of(account);
     }
@@ -67,11 +69,11 @@ public class AdminUserService {
         {
             throw new ApiException(HttpStatus.CONFLICT, LAST_ADMIN);
         }
+        audit.recordChange(AuditAction.ACCOUNT_ACTIVE_CHANGED, AuditService.user(id), Map.of("active", account.isActive()), Map.of("active", active));
         account.setActive(active);
         return AdminUserResponse.of(account);
     }
 
-    // obrisani (anonimizovani) nalozi se ne prikazuju i ne menjaju
     private UserAccount find(Long id)
     {
         return users.findForUpdate(id)
@@ -105,7 +107,6 @@ public class AdminUserService {
         };
     }
 
-    // % i _ iz pretrage su obicni znaci, ne dzokeri
     private static String escapeLike(String text)
     {
         return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");

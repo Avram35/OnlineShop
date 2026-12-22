@@ -1,5 +1,7 @@
 package fin.onlineshop.catalog.service;
 
+import fin.onlineshop.audit.entity.AuditAction;
+import fin.onlineshop.audit.service.AuditService;
 import fin.onlineshop.catalog.dto.AttributeResponse;
 import fin.onlineshop.catalog.dto.admin.AdminCategoryResponse;
 import fin.onlineshop.catalog.dto.admin.AdminProductFilter;
@@ -37,9 +39,6 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-// Admin vodi katalog: proizvodi, kategorije, karakteristike, cene i zalihe.
-// Proizvod se nikad ne brise, samo deaktivira, da bi ostao u starim porudzbinama.
-// Pristup: samo ADMIN (SecurityConfig: /api/admin/**).
 @Service
 @Transactional
 public class AdminCatalogService {
@@ -51,18 +50,18 @@ public class AdminCatalogService {
     private final ProductRepository productRepository;
     private final StockRepository stockRepository;
     private final ProductImageStorage imageStorage;
+    private final AuditService audit;
 
     public AdminCatalogService(CategoryRepository categoryRepository, AttributeRepository attributeRepository, ProductRepository productRepository, StockRepository stockRepository,
-                               ProductImageStorage imageStorage)
+                               ProductImageStorage imageStorage, AuditService audit)
     {
+        this.audit = audit;
         this.imageStorage = imageStorage;
         this.categoryRepository = categoryRepository;
         this.attributeRepository = attributeRepository;
         this.productRepository = productRepository;
         this.stockRepository = stockRepository;
     }
-
-    // ---------- proizvodi ----------
 
     @Transactional(readOnly = true)
     public Page<AdminProductListItem> products(AdminProductFilter filter, Pageable pageable)
@@ -98,33 +97,30 @@ public class AdminCatalogService {
         fill(product, body);
         productRepository.save(product);
 
-        // svaki proizvod ima red u Stock (0 komada), admin posle unese kolicinu
         stockRepository.save(new Stock(product, 0));
 
-        return toResponse(product);
+        return productChanged(AuditAction.PRODUCT_CREATED, null, product);
     }
 
     public AdminProductResponse updateProduct(Long id, ProductRequest body)
     {
         Product product = findProduct(id);
+        AdminProductResponse before = toResponse(product);
         product.setCategory(findCategoryForField(body.categoryId()));
         product.setName(body.name().strip());
         product.setPrice(body.price());
         fill(product, body);
-        return toResponse(product);
+        return productChanged(AuditAction.PRODUCT_UPDATED, before, product);
     }
 
-    // Deaktiviran proizvod nestaje iz javnog kataloga, ali ostaje u bazi i u starim porudzbinama
     public AdminProductResponse setActive(Long id, boolean active)
     {
         Product product = findProduct(id);
+        AdminProductResponse before = toResponse(product);
         product.setActive(active);
-        return toResponse(product);
+        return productChanged(AuditAction.PRODUCT_UPDATED, before, product);
     }
 
-    // ---------- slika ----------
-
-    // Novi fajl se upise pre baze. Posle commit-a se brise stari fajl, a ako baza pukne, brise se novi.
     public AdminProductResponse uploadImage(Long id, MultipartFile file)
     {
         Product product = lockProduct(id);
@@ -132,8 +128,9 @@ public class AdminCatalogService {
         String newName = imageStorage.save(file);
         afterTransaction(() -> imageStorage.deleteByUrl(oldUrl), () -> imageStorage.delete(newName));
 
+        AdminProductResponse before = toResponse(product);
         product.setImageUrl(ProductImageStorage.URL_PREFIX + newName);
-        return toResponse(product);
+        return productChanged(AuditAction.PRODUCT_UPDATED, before, product);
     }
 
     public AdminProductResponse deleteImage(Long id)
@@ -142,8 +139,9 @@ public class AdminCatalogService {
         String oldUrl = product.getImageUrl();
         afterTransaction(() -> imageStorage.deleteByUrl(oldUrl), () -> { });
 
+        AdminProductResponse before = toResponse(product);
         product.setImageUrl(null);
-        return toResponse(product);
+        return productChanged(AuditAction.PRODUCT_UPDATED, before, product);
     }
 
     private Product lockProduct(Long id)
@@ -163,7 +161,6 @@ public class AdminCatalogService {
         });
     }
 
-    // zajednicko za dodavanje i izmenu (slika se menja samo kroz upload, pa je izmena proizvoda ne brise)
     private void fill(Product product, ProductRequest body)
     {
         product.setDescription(blankToNull(body.description()));
@@ -179,12 +176,10 @@ public class AdminCatalogService {
         product.getAttributes().addAll(attributes);
     }
 
-    // ---------- zalihe ----------
-
-    // PUT /api/admin/stock/{productId}: nova ukupna kolicina; ne sme ispod onoga sto je vec rezervisano
     public StockResponse setStock(Long productId, int quantity)
     {
         Product product = findProduct(productId);
+        Integer before = stockRepository.findByProductId(productId).map(Stock::getQuantity).orElse(null);
 
         if (stockRepository.updateQuantity(productId, quantity) == 0)
         {
@@ -193,20 +188,21 @@ public class AdminCatalogService {
             {
                 throw new ApiException(HttpStatus.CONFLICT, "Količina ne može biti manja od rezervisane (" + stock.getReserved() + ")!");
             }
-            stockRepository.save(new Stock(product, quantity)); // stari proizvod bez reda u Stock
+            stockRepository.save(new Stock(product, quantity));
         }
 
         Stock stock = stockRepository.findByProductId(productId).orElseThrow();
+        audit.recordChange(AuditAction.STOCK_CHANGED, "Product#" + productId, before == null ? null : Map.of("quantity", before), Map.of("quantity", quantity));
         return StockResponse.of(productId, stock);
     }
-
-    // ---------- kategorije ----------
 
     public AdminCategoryResponse createCategory(CategoryRequest body)
     {
         Category parent = findParent(body.parentId());
         Category category = categoryRepository.save(new Category(body.name().strip(), parent));
-        return AdminCategoryResponse.of(category);
+        AdminCategoryResponse created = AdminCategoryResponse.of(category);
+        audit.recordChange(AuditAction.CATEGORY_CREATED, "Category#" + created.id(), null, created);
+        return created;
     }
 
     public AdminCategoryResponse updateCategory(Integer id, CategoryRequest body)
@@ -215,7 +211,6 @@ public class AdminCatalogService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Kategorija ne postoji!"));
         Category parent = findParent(body.parentId());
 
-        // ne sme u samu sebe ni u svoju podkategoriju, inace stablo postaje krug
         for (Category c = parent; c != null; c = c.getParent())
         {
             if (c.getId().equals(category.getId()))
@@ -224,9 +219,12 @@ public class AdminCatalogService {
             }
         }
 
+        AdminCategoryResponse before = AdminCategoryResponse.of(category);
         category.setName(body.name().strip());
         category.setParent(parent);
-        return AdminCategoryResponse.of(category);
+        AdminCategoryResponse after = AdminCategoryResponse.of(category);
+        audit.recordChange(AuditAction.CATEGORY_UPDATED, "Category#" + id, before, after);
+        return after;
     }
 
     private Category findParent(Integer parentId)
@@ -238,8 +236,6 @@ public class AdminCatalogService {
         return categoryRepository.findById(parentId).orElseThrow(() -> badField("parentId", "Kategorija ne postoji!"));
     }
 
-    // ---------- karakteristike ----------
-
     public AttributeResponse createAttribute(AttributeRequest body)
     {
         String name = body.name().strip();
@@ -248,10 +244,11 @@ public class AdminCatalogService {
         {
             throw new ApiException(HttpStatus.CONFLICT, "Karakteristika već postoji!");
         }
-        return AttributeResponse.of(attributeRepository.save(new Attribute(name, value)));
+        AttributeResponse created = AttributeResponse.of(attributeRepository.save(new Attribute(name, value)));
+        audit.recordChange(AuditAction.ATTRIBUTE_CREATED, "Attribute#" + created.id(), null, created);
+        return created;
     }
 
-    // menja se svuda: svi proizvodi sa ovom karakteristikom dobijaju novi naziv/vrednost
     public AttributeResponse updateAttribute(Integer id, AttributeRequest body)
     {
         Attribute attribute = attributeRepository.findById(id)
@@ -262,12 +259,20 @@ public class AdminCatalogService {
         {
             throw new ApiException(HttpStatus.CONFLICT, "Karakteristika već postoji!");
         }
+        AttributeResponse before = AttributeResponse.of(attribute);
         attribute.setName(name);
         attribute.setValue(value);
-        return AttributeResponse.of(attribute);
+        AttributeResponse after = AttributeResponse.of(attribute);
+        audit.recordChange(AuditAction.ATTRIBUTE_UPDATED, "Attribute#" + id, before, after);
+        return after;
     }
 
-    // ---------- pomocno ----------
+    private AdminProductResponse productChanged(AuditAction action, AdminProductResponse before, Product product)
+    {
+        AdminProductResponse after = toResponse(product);
+        audit.recordChange(action, "Product#" + product.getId(), before, after);
+        return after;
+    }
 
     private Product findProduct(Long id)
     {
@@ -275,7 +280,6 @@ public class AdminCatalogService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Proizvod ne postoji!"));
     }
 
-    // nepostojeca kategorija u telu zahteva je greska u formi (400)
     private Category findCategoryForField(Integer categoryId)
     {
         return categoryRepository.findById(categoryId).orElseThrow(() -> badField("categoryId", "Kategorija ne postoji!"));

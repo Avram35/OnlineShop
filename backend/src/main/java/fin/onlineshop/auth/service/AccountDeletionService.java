@@ -77,6 +77,7 @@ public class AccountDeletionService {
         String email = "deleted-" + UUID.randomUUID() + "@deleted.invalid";
         account.anonymize(email, passwordEncoder.encode(Hashing.newToken()));
         orders.anonymizeByUser(accountId, email);
+        orders.clearCancelReasonsByUser(accountId);
         returns.anonymizeByUser(accountId);
         carts.deleteByUser(accountId);
         backupCodes.deleteByUser(accountId);

@@ -244,7 +244,7 @@ public class OrderService {
         return expired.size();
     }
 
-    private void releaseReservation(CustomerOrder order)
+    public void releaseReservation(CustomerOrder order)
     {
         order.getItems().stream()
                 .sorted(Comparator.comparing(OrderItem::getProductId))

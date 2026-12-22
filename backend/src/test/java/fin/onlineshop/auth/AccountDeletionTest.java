@@ -104,6 +104,8 @@ class AccountDeletionTest {
         long delivered = order(id, "DELIVERED", "22");
         long guest = order(null, "DELIVERED", "23");
         jdbc.update("INSERT INTO ReturnRequest (CustomerOrderId, Reason, Status, ProcessedAt) VALUES (?, 'Zovite me na 0641234567', 'REJECTED', NOW())", delivered);
+        long cancelled = order(id, "CANCELLED", "24");
+        jdbc.update("INSERT INTO OrderStatusHistory (CustomerOrderId, FromStatus, ToStatus, Comment) VALUES (?, 'PROCESSING', 'CANCELLED', 'Otkazala prodavnica: Milica se ne javlja')", cancelled);
         send("POST", "/api/cart/items", "{\"productId\":1,\"quantity\":1}", session).andExpect(status().isOk());
         send("POST", "/api/auth/password-reset/request", "{\"email\":\"" + email + "\"}", null).andExpect(status().isNoContent());
 
@@ -119,6 +121,7 @@ class AccountDeletionTest {
                 .containsEntry("CustomerEmail", account.get("Email")).containsEntry("UserAccountId", id);
         assertThat(order.get("Total").toString()).isEqualTo("590.00");
         assertThat(row("SELECT Reason FROM ReturnRequest WHERE CustomerOrderId = ?", delivered)).containsEntry("Reason", "Obrisano");
+        assertThat(row("SELECT Comment FROM OrderStatusHistory WHERE CustomerOrderId = ?", cancelled)).containsEntry("Comment", "Otkazala prodavnica");
         assertThat(row("SELECT * FROM CustomerOrder WHERE Id = ?", guest)).containsEntry("RecipientName", "Milica Milić");
 
         assertThat(count("SELECT COUNT(*) FROM Cart WHERE UserAccountId = ?", id)).isZero();

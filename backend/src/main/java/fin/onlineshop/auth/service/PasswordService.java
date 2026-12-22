@@ -20,8 +20,6 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Map;
 
-// Zaboravljena lozinka i promena lozinke uz staru.
-// Posle promene lozinke sve ostale sesije tog korisnika prestaju da vaze (SessionCheckFilter).
 @Service
 public class PasswordService {
 
@@ -33,11 +31,14 @@ public class PasswordService {
     private final PasswordEncoder passwordEncoder;
     private final String frontendUrl;
     private final Duration validFor;
+    private final boolean logLink;
 
     public PasswordService(UserAccountRepository users, PasswordResetTokenRepository tokens, PasswordEncoder passwordEncoder,
                            @Value("${shop.frontend-url}") String frontendUrl,
-                           @Value("${shop.password-reset-minutes:60}") long minutes)
+                           @Value("${shop.password-reset-minutes:60}") long minutes,
+                           @Value("${shop.password-reset-log-link:false}") boolean logLink)
     {
+        this.logLink = logLink;
         this.users = users;
         this.tokens = tokens;
         this.passwordEncoder = passwordEncoder;
@@ -45,8 +46,6 @@ public class PasswordService {
         this.validFor = Duration.ofMinutes(minutes);
     }
 
-    // Odgovor je uvek isti (204), i kad nalog ne postoji, da se ne otkrije ko ima nalog.
-    // Za MVP se email ne salje: link ide u log backenda.
     @Transactional
     public void requestReset(String email)
     {
@@ -59,14 +58,20 @@ public class PasswordService {
             return;
         }
 
-        tokens.deleteByUser(account.getId()); // vazi samo poslednji link
+        tokens.deleteByUser(account.getId());
         String token = Hashing.newToken();
         tokens.save(new PasswordResetToken(account, Hashing.sha256(token), LocalDateTime.now().plus(validFor)));
 
-        log.info("Link za novu lozinku ({}): {}/reset-lozinke?token={}", account.getEmail(), frontendUrl, token);
+        if (logLink)
+        {
+            log.info("Link za novu lozinku ({}): {}/reset-lozinke?token={}", account.getEmail(), frontendUrl, token);
+        }
+        else
+        {
+            log.info("Zatrazena nova lozinka za nalog {}", account.getId());
+        }
     }
 
-    // Link vazi jednom i najvise sat vremena. Sve greske sa linkom daju istu poruku.
     @Transactional
     public void confirmReset(String token, String newPassword)
     {
@@ -85,10 +90,9 @@ public class PasswordService {
         checkLength(newPassword);
 
         account.setPasswordHash(passwordEncoder.encode(newPassword));
-        tokens.deleteByUser(account.getId()); // iskorisceni link se brise, pa drugi put daje istu gresku
+        tokens.deleteByUser(account.getId());
     }
 
-    // Vraca nalog sa novom lozinkom, da kontroler osvezi sesiju u kojoj je lozinka promenjena.
     @Transactional
     public UserAccount changePassword(CurrentUser principal, String currentPassword, String newPassword)
     {
@@ -108,7 +112,6 @@ public class PasswordService {
         return account;
     }
 
-    // BCrypt koristi samo prva 72 bajta; slova sa kvacicama zauzimaju po 2 bajta
     private static void checkLength(String password)
     {
         if (password.getBytes(StandardCharsets.UTF_8).length > 72)

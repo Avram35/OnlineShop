@@ -1,6 +1,7 @@
 package fin.onlineshop.auth;
 
 import fin.onlineshop.TestcontainersConfiguration;
+import fin.onlineshop.mail.Email;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,6 +13,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -30,6 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@RecordApplicationEvents
 @Import(TestcontainersConfiguration.class)
 @ExtendWith(OutputCaptureExtension.class)
 class PasswordControllerTest {
@@ -43,6 +47,9 @@ class PasswordControllerTest {
 
     @Autowired
     JdbcTemplate jdbc;
+
+    @Autowired
+    ApplicationEvents events;
 
     private static String newEmail()
     {
@@ -222,5 +229,41 @@ class PasswordControllerTest {
         }
         send(put("/api/account/password").session(session), "{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"" + NEW_PASSWORD + "\"}")
                 .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void linkIsSentByEmail() throws Exception
+    {
+        String email = newEmail();
+        register(email);
+        requestReset(email);
+
+        Email sent = events.stream(Email.class).findFirst().orElseThrow();
+        assertThat(sent.to()).isEqualTo(email);
+        Matcher link = Pattern.compile("/reset-lozinke\\?token=([A-Za-z0-9_-]{43})\\n").matcher(sent.text());
+        assertThat(link.find()).isTrue();
+
+        send(post("/api/auth/password-reset/confirm"), "{\"token\":\"" + link.group(1) + "\",\"newPassword\":\"" + NEW_PASSWORD + "\"}")
+                .andExpect(status().isNoContent());
+        login(email, NEW_PASSWORD).andExpect(status().isOk());
+    }
+
+    @Test
+    void unknownEmailGetsNothing() throws Exception
+    {
+        requestReset(newEmail());
+        assertThat(events.stream(Email.class)).isEmpty();
+    }
+
+    @Test
+    void inboxCannotBeFlooded() throws Exception
+    {
+        String email = newEmail();
+        register(email);
+        for (int i = 0; i < 12; i++)
+        {
+            requestReset(email);
+        }
+        assertThat(events.stream(Email.class)).hasSize(5);
     }
 }

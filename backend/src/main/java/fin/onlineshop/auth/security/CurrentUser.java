@@ -18,6 +18,7 @@ public class CurrentUser implements UserDetails, CredentialsContainer {
     private final String email;
     private final Role role;
     private final boolean enabled;
+    private final boolean twoFactor;
     private final String passwordStamp;
     private String passwordHash;
 
@@ -27,6 +28,7 @@ public class CurrentUser implements UserDetails, CredentialsContainer {
         this.email = account.getEmail();
         this.role = account.getRole();
         this.enabled = account.isActive() && account.getDeletedAt() == null;
+        this.twoFactor = account.isTotpEnabled();
         this.passwordHash = account.getPasswordHash();
         this.passwordStamp = stampOf(account);
     }
@@ -41,6 +43,8 @@ public class CurrentUser implements UserDetails, CredentialsContainer {
     public Long getId() { return id; }
 
     public Role getRole() { return role; }
+
+    public boolean hasTwoFactor() { return twoFactor; }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() 

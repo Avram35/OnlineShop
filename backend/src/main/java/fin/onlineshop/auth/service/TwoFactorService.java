@@ -14,6 +14,7 @@ import fin.onlineshop.auth.security.TotpSecretCipher;
 import fin.onlineshop.common.ApiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -38,9 +39,12 @@ public class TwoFactorService {
     private final PasswordEncoder passwordEncoder;
     private final TotpSecretCipher cipher;
     private final AuditService audit;
+    private final boolean required;
 
-    public TwoFactorService(UserAccountRepository users, BackupCodeRepository backupCodes, PasswordEncoder passwordEncoder, TotpSecretCipher cipher, AuditService audit)
+    public TwoFactorService(UserAccountRepository users, BackupCodeRepository backupCodes, PasswordEncoder passwordEncoder, TotpSecretCipher cipher, AuditService audit,
+                            @Value("${shop.two-factor.required:false}") boolean required)
     {
+        this.required = required;
         this.users = users;
         this.backupCodes = backupCodes;
         this.passwordEncoder = passwordEncoder;
@@ -52,7 +56,7 @@ public class TwoFactorService {
     public TwoFactorStatusResponse status(Long accountId)
     {
         boolean enabled = users.findById(accountId).map(UserAccount::isTotpEnabled).orElse(false);
-        return new TwoFactorStatusResponse(enabled, enabled ? backupCodes.countByUserAccountIdAndUsedAtIsNull(accountId) : 0);
+        return new TwoFactorStatusResponse(enabled, required, enabled ? backupCodes.countByUserAccountIdAndUsedAtIsNull(accountId) : 0);
     }
 
     public TwoFactorSetupResponse setup(Long accountId, String password)

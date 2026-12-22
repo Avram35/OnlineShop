@@ -2,13 +2,16 @@ package fin.onlineshop.config;
 
 import fin.onlineshop.auth.repository.UserAccountRepository;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -30,7 +33,8 @@ import java.io.IOException;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contextRepository, UserAccountRepository users) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityContextRepository contextRepository, UserAccountRepository users,
+                                            @Value("${shop.two-factor.required:false}") boolean adminNeedsTwoFactor) throws Exception {
         http
                 .securityContext(context -> context.securityContextRepository(contextRepository))
                 .addFilterAfter(new SessionCheckFilter(users), BasicAuthenticationFilter.class)
@@ -48,16 +52,15 @@ public class SecurityConfig {
                         .requestMatchers("/api/cart/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/orders", "/api/orders/track", "/api/orders/*/cancel", "/api/orders/*/payment", "/api/orders/*/return").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/orders/*").permitAll()
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/moderator/**").hasAnyRole("MODERATOR", "ADMIN")
+                        .requestMatchers("/api/admin/2fa/**").hasRole("ADMIN")
+                        .requestMatchers("/api/admin/**").access(new RoleAccess(adminNeedsTwoFactor, "ADMIN"))
+                        .requestMatchers(HttpMethod.GET, "/api/moderator/**").access(new RoleAccess(adminNeedsTwoFactor, "MODERATOR", "ADMIN"))
                         .requestMatchers("/api/moderator/**").hasRole("MODERATOR")
                         .anyRequest().authenticated())
 
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, e) -> writeError(response, HttpStatus.UNAUTHORIZED, "Niste prijavljeni!"))
-                        .accessDeniedHandler((request, response, e) -> writeError(response, HttpStatus.FORBIDDEN, e instanceof CsrfException
-                                        ? "Sesija je istekla. Osvežite stranicu i pokušajte ponovo!"
-                                        : "Nemate pravo pristupa!")))
+                        .accessDeniedHandler((request, response, e) -> writeError(response, HttpStatus.FORBIDDEN, deniedMessage(e))))
 
                 .logout(logout -> logout
                         .logoutUrl("/api/auth/logout")
@@ -65,6 +68,19 @@ public class SecurityConfig {
                         .deleteCookies("JSESSIONID"));
 
         return http.build();
+    }
+
+    private static String deniedMessage(AccessDeniedException e)
+    {
+        if (e instanceof CsrfException)
+        {
+            return "Sesija je istekla. Osvežite stranicu i pokušajte ponovo!";
+        }
+        if (e instanceof AuthorizationDeniedException denied && denied.getAuthorizationResult() instanceof RoleAccess.TwoFactorMissing)
+        {
+            return "Prvo uključite dvofaktorsku prijavu!";
+        }
+        return "Nemate pravo pristupa!";
     }
 
     @Bean

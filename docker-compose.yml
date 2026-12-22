@@ -4,7 +4,6 @@ services:
     environment:
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Upisite DB_ROOT_PASSWORD u .env}
       MARIADB_DATABASE: onlineshop
-      # db/init/01-db-users.sh pravi ova dva korisnika (samo pri prvom podizanju)
       DB_MIGRATION_USER: ${DB_MIGRATION_USER:?Upisite DB_MIGRATION_USER u .env}
       DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD:?Upisite DB_MIGRATION_PASSWORD u .env}
       DB_APP_USER: ${DB_APP_USER:?Upisite DB_APP_USER u .env}
@@ -12,7 +11,7 @@ services:
     volumes:
       - ./db/init:/docker-entrypoint-initdb.d:ro
       - dbdata:/var/lib/mysql
-    ports: ["127.0.0.1:3306:3306"]   # samo sa ovog racunara (Run and Debug), ne iz mreze
+    ports: ["127.0.0.1:3306:3306"]
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 5s
@@ -20,7 +19,11 @@ services:
 
   payment-provider:
     build: ./payment-provider
-    ports: ["127.0.0.1:8090:8090"]   # samo za Run and Debug; backend u Docker-u ide preko mreze kontejnera
+    ports: ["127.0.0.1:8090:8090"]
+
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:8025:8025"]
 
   backend:
     build: ./backend
@@ -28,19 +31,25 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: dev
       PAYMENT_PROVIDER_URL: http://payment-provider:8090
-      FRONTEND_URL: http://localhost:3000   # adresa u linku za novu lozinku
-      UPLOAD_DIR: /app/uploads              # slike proizvoda, u volume-u da prezive novi kontejner
+      FRONTEND_URL: http://localhost:3000
+      UPLOAD_DIR: /app/uploads
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+      MAIL_USERNAME: ""
+      MAIL_PASSWORD: ""
+      MAIL_STARTTLS: "false"
+      MAIL_FROM: Online prodavnica <prodavnica@localhost>
     volumes:
       - uploads:/app/uploads
     depends_on:
       db: { condition: service_healthy }
       payment-provider: { condition: service_started }
-    ports: ["127.0.0.1:8080:8080"]   # samo za probu; sajt ide preko frontenda (nginx -> /api)
+    ports: ["127.0.0.1:8080:8080"]
 
   frontend:
     build: ./frontend
     depends_on: [backend]
-    ports: ["3000:8080"]             # sajt: http://localhost:3000
+    ports: ["3000:8080"]
 
 volumes:
   dbdata:

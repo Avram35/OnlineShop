@@ -36,9 +36,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// Potvrda kupovine, pregled i pracenje, otkazivanje, istek rezervacije.
-// Bez @Transactional: dve istovremene kupovine moraju zaista da idu u dve transakcije.
-// Posle svakog testa: sve neplacene porudzbine se zatvaraju i rezervacije brisu, da ostali testovi vide probne zalihe.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -76,7 +73,6 @@ class OrderControllerTest {
         return "{\"recipientName\":\"Petar Petrović\",\"phone\":\"064 123-4567\",\"address\":\"Kneza Miloša 10, Kragujevac\"" + emailPart + "}";
     }
 
-    // gost napuni korpu; vraca kolacic korpe
     private Cookie guestCart(long... productAndQuantity) throws Exception
     {
         Cookie cookie = null;
@@ -98,7 +94,6 @@ class OrderControllerTest {
 
     private record Placed(long id, String number, MockHttpSession session) { }
 
-    // gost potvrdi kupovinu; vraca porudzbinu i sesiju u kojoj je napravljena
     private Placed guestOrder(String email, long... productAndQuantity) throws Exception
     {
         Cookie cookie = guestCart(productAndQuantity);
@@ -126,17 +121,15 @@ class OrderControllerTest {
         return JsonPath.read(body, "$.available");
     }
 
-    // Glavni tok: rezervacija, broj PO-YYYY-NNNN, iznosi sa servera, prazna korpa, istorija
     @Test
     void guestCheckout() throws Exception
     {
-        Cookie cookie = guestCart(14, 2); // JBL Tune 520BT, 5990, na stanju 25
+        Cookie cookie = guestCart(14, 2);
 
-        // cena i ukupno iz zahteva se ignorisu (POR-05)
         String body = checkoutJson(newEmail()).replace("}", ",\"total\":1,\"subtotal\":1,\"status\":\"DELIVERED\"}");
         MvcResult result = mvc.perform(json(post("/api/orders"), body).cookie(cookie))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.number", matchesPattern("^PO-" + LocalDateTime.now().getYear() + "-[0-9]{4}$")))
+                .andExpect(jsonPath("$.number", matchesPattern("^PO-" + LocalDateTime.now().getYear() + "-[2-9A-HJKMNP-Z]{8}$")))
                 .andExpect(jsonPath("$.status").value("CREATED"))
                 .andExpect(jsonPath("$.total").value(12470.0))
                 .andReturn();
@@ -146,12 +139,10 @@ class OrderControllerTest {
         assertThat(expires).isBetween(LocalDateTime.now().plusMinutes(29), LocalDateTime.now().plusMinutes(31));
         MockHttpSession session = (MockHttpSession) result.getRequest().getSession(false);
 
-        // roba je rezervisana, korpa prazna
         assertThat(available(14)).isEqualTo(23);
         mvc.perform(get("/api/cart").cookie(cookie))
                 .andExpect(jsonPath("$.items", hasSize(0)));
 
-        // gost vidi svoju porudzbinu u istoj sesiji
         mvc.perform(get("/api/orders/" + id).session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.recipientName").value("Petar Petrović"))
@@ -165,11 +156,10 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.history[0].toStatus").value("CREATED"));
     }
 
-    // Kasnija promena cene ne menja staru porudzbinu
     @Test
     void orderKeepsPriceFromTimeOfPurchase() throws Exception
     {
-        Placed order = guestOrder(newEmail(), 16, 1);  // Logitech MX Master 3S, 13990
+        Placed order = guestOrder(newEmail(), 16, 1);
         try
         {
             jdbc.update("UPDATE Product SET Price = 99990, Name = 'Promenjeno' WHERE Id = 16");
@@ -184,12 +174,11 @@ class OrderControllerTest {
         }
     }
 
-    // kad neke robe nema, 409 sa spiskom i NISTA se ne upisuje (ni rezervacija za ostale stavke)
     @Test
     void notEnoughStockWritesNothing() throws Exception
     {
         String email = newEmail();
-        Cookie cookie = guestCart(3, 2, 4, 2);   // iPhone 128 (6 kom.) i iPhone 256 (2 kom.)
+        Cookie cookie = guestCart(3, 2, 4, 2);
         try
         {
             jdbc.update("UPDATE Stock SET Quantity = 1 WHERE ProductId = 4");
@@ -201,10 +190,10 @@ class OrderControllerTest {
                     .andExpect(jsonPath("$.unavailable[0].name").value("iPhone 15 256 GB"))
                     .andExpect(jsonPath("$.unavailable[0].available").value(1));
 
-            assertThat(available(3)).isEqualTo(6); // rezervacija za iPhone 128 je ponistena
+            assertThat(available(3)).isEqualTo(6);
             assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM CustomerOrder WHERE CustomerEmail = ?", Integer.class, email)).isZero();
             mvc.perform(get("/api/cart").cookie(cookie))
-                    .andExpect(jsonPath("$.items", hasSize(2)));  // korpa je ostala
+                    .andExpect(jsonPath("$.items", hasSize(2)));
         }
         finally
         {
@@ -212,11 +201,10 @@ class OrderControllerTest {
         }
     }
 
-    // dva istovremena zahteva za poslednje komade, prolazi samo jedan
     @Test
     void twoBuyersSameLastItemsOnlyOneWins() throws Exception
     {
-        Cookie first = guestCart(4, 2);                                    // oba hoce oba poslednja komada
+        Cookie first = guestCart(4, 2);
         Cookie second = guestCart(4, 2);
         CountDownLatch start = new CountDownLatch(1);
 
@@ -248,7 +236,6 @@ class OrderControllerTest {
     {
         Cookie cookie = guestCart(14, 1);
 
-        // gost mora da posalje email
         mvc.perform(json(post("/api/orders"), checkoutJson(null)).cookie(cookie))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fields.email").value("Unesite email!"));
@@ -259,22 +246,18 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.fields.address").value("Unesite adresu!"))
                 .andExpect(jsonPath("$.fields.email").value("Neispravan email!"));
 
-        // ime od jednog slova posle uklanjanja razmaka
         mvc.perform(json(post("/api/orders"), checkoutJson(newEmail()).replace("Petar Petrović", "  P  ")).cookie(cookie))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fields.recipientName").exists());
 
-        // prazna korpa
         mvc.perform(json(post("/api/orders"), checkoutJson(newEmail())))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Korpa je prazna!"));
 
-        // bez CSRF tokena
         mvc.perform(post("/api/orders").cookie(cookie).contentType(MediaType.APPLICATION_JSON).content(checkoutJson(newEmail())))
                 .andExpect(status().isForbidden());
     }
 
-    // Kupac: email naloga, lista "moje porudzbine", i niko drugi ne vidi njegovu porudzbinu (IDOR)
     @Test
     void customerOrdersAndIdor() throws Exception
     {
@@ -287,14 +270,13 @@ class OrderControllerTest {
 
         mvc.perform(get("/api/orders/" + id).session(customer))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.email", matchesPattern("^kupac-.*@test\\.rs$")));   // email naloga, ne iz zahteva
+                .andExpect(jsonPath("$.email", matchesPattern("^kupac-.*@test\\.rs$")));
 
         mvc.perform(get("/api/orders").session(customer))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[*].id", contains((int) id)))
                 .andExpect(jsonPath("$.totalItems").value(1));
 
-        // drugi kupac, gost i gost sa svojom porudzbinom: 404, isto kao nepostojeca
         MockHttpSession other = registeredCustomer();
         mvc.perform(get("/api/orders/" + id).session(other))
                 .andExpect(status().isNotFound())
@@ -309,21 +291,18 @@ class OrderControllerTest {
         mvc.perform(get("/api/orders/99999999").session(customer))
                 .andExpect(status().isNotFound());
 
-        // lista je samo za prijavljene
         mvc.perform(get("/api/orders"))
                 .andExpect(status().isUnauthorized());
         mvc.perform(get("/api/orders").session(other))
                 .andExpect(jsonPath("$.totalItems").value(0));
     }
 
-    // gost pronalazi porudzbinu brojem i emailom, iz nove sesije (drugi uredjaj)
     @Test
     void guestTracksByNumberAndEmail() throws Exception
     {
         String email = newEmail();
         Placed order = guestOrder(email, 14, 1);
 
-        // pogresan email ili broj: ista poruka
         mvc.perform(json(post("/api/orders/track"), "{\"number\":\"" + order.number() + "\",\"email\":\"neko@drugi.rs\"}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Porudžbina nije pronađena. Proverite broj i email!"));
@@ -331,7 +310,6 @@ class OrderControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Porudžbina nije pronađena. Proverite broj i email!"));
 
-        // tacno (velika/mala slova u emailu i broju nisu bitna); sesija posle toga sme i da je otkaze
         MvcResult tracked = mvc.perform(json(post("/api/orders/track"), "{\"number\":\"" + order.number().toLowerCase() + "\",\"email\":\"" + email.toUpperCase() + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value((int) order.id()))
@@ -341,7 +319,6 @@ class OrderControllerTest {
         mvc.perform(post("/api/orders/" + order.id() + "/cancel").with(csrf()).session(otherDevice))
                 .andExpect(status().isOk());
 
-        // porudzbina kupca sa nalogom se ne prati ovako (kupac se prijavi)
         MockHttpSession customer = registeredCustomer();
         mvc.perform(json(post("/api/cart/items"), "{\"productId\":17,\"quantity\":1}").session(customer));
         String created = mvc.perform(json(post("/api/orders"), checkoutJson(null)).session(customer)).andReturn().getResponse().getContentAsString();
@@ -350,11 +327,10 @@ class OrderControllerTest {
                 .andExpect(status().isNotFound());
     }
 
-    // otkazivanje vraca robu i upisuje se u istoriju; samo dok je CREATED
     @Test
     void cancelReleasesStock() throws Exception
     {
-        Placed order = guestOrder(newEmail(), 15, 3);                      // JBL Flip 6, na stanju 11
+        Placed order = guestOrder(newEmail(), 15, 3);
         assertThat(available(15)).isEqualTo(8);
 
         mvc.perform(post("/api/orders/" + order.id() + "/cancel").with(csrf()).session(order.session()))
@@ -366,14 +342,13 @@ class OrderControllerTest {
         mvc.perform(post("/api/orders/" + order.id() + "/cancel").with(csrf()).session(order.session()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Porudžbina može da se otkaže samo dok čeka plaćanje!"));
-        assertThat(available(15)).isEqualTo(11);                           // roba nije vracena dvaput
+        assertThat(available(15)).isEqualTo(11);
     }
 
-    // posle 30 minuta bez uplate porudzbina je CANCELLED, a roba se vratila
     @Test
     void expiredReservationIsCancelled() throws Exception
     {
-        Placed order = guestOrder(newEmail(), 18, 4);                      // Anker punjac, na stanju 30
+        Placed order = guestOrder(newEmail(), 18, 4);
         assertThat(available(18)).isEqualTo(26);
 
         jdbc.update("UPDATE CustomerOrder SET ReservationExpiresAt = NOW() - INTERVAL 1 MINUTE WHERE Id = ?", order.id());
@@ -385,12 +360,10 @@ class OrderControllerTest {
         assertThat(available(18)).isEqualTo(30);
         assertThat(jdbc.queryForObject("SELECT ChangedById IS NULL FROM OrderStatusHistory WHERE CustomerOrderId = ? AND ToStatus = 'CANCELLED'", Boolean.class, order.id())).isTrue();
 
-        // drugi prolaz ne dira vec otkazanu
         orderService.cancelExpiredReservations();
         assertThat(available(18)).isEqualTo(30);
     }
 
-    // pretnja 15: najvise 3 neplacene porudzbine po kupcu / email-u gosta
     @Test
     void tooManyOpenOrders() throws Exception
     {

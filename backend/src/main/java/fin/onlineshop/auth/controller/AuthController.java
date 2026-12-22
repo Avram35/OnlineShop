@@ -11,6 +11,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -26,7 +27,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-// /api/auth/register, /login, /me. Odjavu (POST /api/auth/logout) radi Spring Security (SecurityConfig).
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -42,7 +42,6 @@ public class AuthController {
         this.securityContextRepository = securityContextRepository;
     }
 
-    // Posle registracije korisnik je odmah prijavljen.
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse register(@Valid @RequestBody RegisterRequest body, HttpServletRequest request, HttpServletResponse response)
@@ -52,7 +51,6 @@ public class AuthController {
         return UserResponse.of(account);
     }
 
-    // Ista poruka za pogresnu lozinku, nepostojeci i deaktiviran nalog (da se ne otkrije koji nalozi postoje).
     @PostMapping("/login")
     public UserResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response)
      {
@@ -60,15 +58,14 @@ public class AuthController {
         return UserResponse.of(authService.currentAccount(principal));
     }
 
-    // Ko je prijavljen; 401 ako niko nije
     @GetMapping("/me")
-    public UserResponse me(@AuthenticationPrincipal CurrentUser principal)
+    public ResponseEntity<UserResponse> me(@AuthenticationPrincipal CurrentUser principal)
     {
         if (principal == null) 
         {
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "Niste prijavljeni!");
+            return ResponseEntity.noContent().build();
         }
-        return UserResponse.of(authService.currentAccount(principal));
+        return ResponseEntity.ok(UserResponse.of(authService.currentAccount(principal)));
     }
 
     private CurrentUser startSession(String email, String password, HttpServletRequest request, HttpServletResponse response)
@@ -80,7 +77,6 @@ public class AuthController {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Pogrešan email ili lozinka!");
         }
 
-        // nova sesija posle prijave tako da stari ID sesije vise ne vazi
         if (request.getSession(false) != null) 
         {
             request.changeSessionId();

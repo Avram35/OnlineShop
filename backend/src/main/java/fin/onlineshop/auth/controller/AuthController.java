@@ -4,12 +4,16 @@ import fin.onlineshop.auth.dto.LoginRequest;
 import fin.onlineshop.auth.dto.RegisterRequest;
 import fin.onlineshop.auth.dto.UserResponse;
 import fin.onlineshop.auth.entity.UserAccount;
+import fin.onlineshop.auth.repository.UserAccountRepository;
 import fin.onlineshop.auth.security.CurrentUser;
+import fin.onlineshop.auth.security.KnownDeviceCookie;
 import fin.onlineshop.auth.service.AuthService;
+import fin.onlineshop.auth.service.LoginThrottle;
 import fin.onlineshop.common.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -35,8 +39,16 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final SecurityContextRepository securityContextRepository;
 
-    public AuthController(AuthService authService, AuthenticationManager authenticationManager,SecurityContextRepository securityContextRepository) 
+    private final UserAccountRepository users;
+    private final LoginThrottle loginThrottle;
+    private final KnownDeviceCookie knownDevice;
+
+    public AuthController(AuthService authService, AuthenticationManager authenticationManager, SecurityContextRepository securityContextRepository,
+                          UserAccountRepository users, LoginThrottle loginThrottle, KnownDeviceCookie knownDevice)
     {
+        this.users = users;
+        this.loginThrottle = loginThrottle;
+        this.knownDevice = knownDevice;
         this.authService = authService;
         this.authenticationManager = authenticationManager;
         this.securityContextRepository = securityContextRepository;
@@ -48,14 +60,30 @@ public class AuthController {
      {
         UserAccount account = authService.register(body);
         startSession(account.getEmail(), body.password(), request, response);
+        knownDevice.remember(request, response, account);
         return UserResponse.of(account);
     }
 
     @PostMapping("/login")
     public UserResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response)
      {
-        CurrentUser principal = startSession(body.email(), body.password(), request, response);
-        return UserResponse.of(authService.currentAccount(principal));
+        String email = AuthService.normalizeEmail(body.email());
+        String attemptKey = users.findByEmail(email)
+                .flatMap(account -> knownDevice.deviceId(request, account).map(device -> "device|" + account.getId() + "|" + device))
+                .orElse("account|" + email);
+        long wait = loginThrottle.tryAttempt(attemptKey);
+        if (wait > 0)
+        {
+            response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(wait));
+            String time = wait < 60 ? wait + " s" : (wait + 59) / 60 + " min";
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Previše pokušaja. Pokušajte ponovo za " + time + "!");
+        }
+
+        CurrentUser principal = startSession(email, body.password(), request, response);
+        loginThrottle.success(attemptKey);
+        UserAccount account = authService.currentAccount(principal);
+        knownDevice.remember(request, response, account);
+        return UserResponse.of(account);
     }
 
     @GetMapping("/me")

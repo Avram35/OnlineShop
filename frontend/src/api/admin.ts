@@ -103,6 +103,35 @@ export async function disableTwoFactor(password: string, code: string) {
   return api.post('/admin/2fa/disable', { password: password, code: code })
 }
 
+export interface AuditLogItem {
+  id: number
+  createdAt: string
+  action: string
+  userId: number | null
+  userEmail: string | null
+  entity: string | null
+  oldValue: string | null
+  newValue: string | null
+  ipAddress: string | null
+}
+
+export interface AuditLogList {
+  items: AuditLogItem[]
+  page: number
+  size: number
+  totalItems: number
+  totalPages: number
+}
+
+export async function getAuditLog(action: string, userId: string, page: number): Promise<AuditLogList> {
+  const params = new URLSearchParams()
+  if (action) params.set('action', action)
+  if (userId) params.set('userId', userId)
+  params.set('page', String(page))
+  params.set('size', '20')
+  return api.get('/admin/audit-log?' + params.toString())
+}
+
 export interface AdminUserList {
   items: AdminUser[]
   page: number

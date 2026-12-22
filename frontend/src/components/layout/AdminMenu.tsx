@@ -25,6 +25,9 @@ function AdminMenu() {
       <NavLink to="/admin/izvestaji" className={getLinkClass}>
         Izveštaji
       </NavLink>
+      <NavLink to="/admin/evidencija" className={getLinkClass}>
+        Evidencija
+      </NavLink>
       <NavLink to="/admin/2fa" className={getLinkClass}>
         Dvofaktorska prijava
       </NavLink>

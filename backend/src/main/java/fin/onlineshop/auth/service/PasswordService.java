@@ -9,9 +9,11 @@ import fin.onlineshop.auth.repository.UserAccountRepository;
 import fin.onlineshop.auth.security.CurrentUser;
 import fin.onlineshop.common.ApiException;
 import fin.onlineshop.common.Hashing;
+import fin.onlineshop.mail.Email;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -32,15 +34,20 @@ public class PasswordService {
     private final PasswordResetTokenRepository tokens;
     private final PasswordEncoder passwordEncoder;
     private final AuditService audit;
+    private final LoginThrottle throttle;
+    private final ApplicationEventPublisher events;
     private final String frontendUrl;
     private final Duration validFor;
     private final boolean logLink;
 
     public PasswordService(UserAccountRepository users, PasswordResetTokenRepository tokens, PasswordEncoder passwordEncoder, AuditService audit,
+                           LoginThrottle throttle, ApplicationEventPublisher events,
                            @Value("${shop.frontend-url}") String frontendUrl,
                            @Value("${shop.password-reset-minutes:60}") long minutes,
                            @Value("${shop.password-reset-log-link:false}") boolean logLink)
     {
+        this.throttle = throttle;
+        this.events = events;
         this.logLink = logLink;
         this.audit = audit;
         this.users = users;
@@ -57,7 +64,7 @@ public class PasswordService {
                 .filter(UserAccount::isActive)
                 .filter(a -> a.getDeletedAt() == null)
                 .orElse(null);
-        if (account == null)
+        if (account == null || throttle.tryAttempt("password-reset|" + account.getId()) > 0)
         {
             return;
         }
@@ -67,9 +74,23 @@ public class PasswordService {
         tokens.save(new PasswordResetToken(account, Hashing.sha256(token), LocalDateTime.now().plus(validFor)));
         audit.record(AuditAction.PASSWORD_RESET_REQUESTED, AuditService.user(account.getId()));
 
+        String link = frontendUrl + "/reset-lozinke?token=" + token;
+        events.publishEvent(new Email(account.getEmail(), "Nova lozinka", """
+                Zdravo,
+
+                Neko je zatražio novu lozinku za vaš nalog u Online prodavnici. Novu lozinku postavite ovde:
+
+                %s
+
+                Link važi %d min i može da se iskoristi samo jednom.
+                Ako niste vi tražili novu lozinku, samo zanemarite ovu poruku. Vaša lozinka ostaje ista.
+
+                Online prodavnica
+                """.formatted(link, validFor.toMinutes())));
+
         if (logLink)
         {
-            log.info("Link za novu lozinku ({}): {}/reset-lozinke?token={}", account.getEmail(), frontendUrl, token);
+            log.info("Link za novu lozinku ({}): {}", account.getEmail(), link);
         }
         else
         {

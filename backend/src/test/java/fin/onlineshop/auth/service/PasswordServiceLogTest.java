@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.ConfigDataApplicationContextInitial
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
@@ -43,7 +44,7 @@ class PasswordServiceLogTest {
     private PasswordService service(boolean logLink)
     {
         return new PasswordService(usersWithAccount(), mock(PasswordResetTokenRepository.class), mock(PasswordEncoder.class), mock(AuditService.class),
-                "https://shop.example.com", 60, logLink);
+                new LoginThrottle(), mock(ApplicationEventPublisher.class), "https://shop.example.com", 60, logLink);
     }
 
     @Test
@@ -75,6 +76,7 @@ class PasswordServiceLogTest {
                 .withBean(PasswordResetTokenRepository.class, () -> mock(PasswordResetTokenRepository.class))
                 .withBean(PasswordEncoder.class, () -> mock(PasswordEncoder.class))
                 .withBean(AuditService.class, () -> mock(AuditService.class))
+                .withBean(LoginThrottle.class)
                 .withBean(PasswordService.class)
                 .run(context -> context.getBean(PasswordService.class).requestReset(EMAIL));
 

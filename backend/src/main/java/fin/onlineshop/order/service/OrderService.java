@@ -68,11 +68,12 @@ public class OrderService {
     private final GuestOrderAccess guestOrderAccess;
     private final ShipmentRepository shipmentRepository;
     private final ReturnRequestRepository returnRequestRepository;
+    private final OrderMailer mailer;
     private final BigDecimal shippingFee;
     private final int reservationMinutes;
 
     public OrderService(CustomerOrderRepository orderRepository, CartService cartService, StockRepository stockRepository, UserAccountRepository userAccountRepository, GuestOrderAccess guestOrderAccess,
-                        ShipmentRepository shipmentRepository, ReturnRequestRepository returnRequestRepository,
+                        ShipmentRepository shipmentRepository, ReturnRequestRepository returnRequestRepository, OrderMailer mailer,
                         @Value("${shop.shipping-fee}") BigDecimal shippingFee, @Value("${shop.reservation-minutes}") int reservationMinutes)
     {
         this.orderRepository = orderRepository;
@@ -82,6 +83,7 @@ public class OrderService {
         this.guestOrderAccess = guestOrderAccess;
         this.shipmentRepository = shipmentRepository;
         this.returnRequestRepository = returnRequestRepository;
+        this.mailer = mailer;
         this.shippingFee = shippingFee;
         this.reservationMinutes = reservationMinutes;
     }
@@ -226,6 +228,7 @@ public class OrderService {
         releaseReservation(order);
         UserAccount changedBy = user == null ? null : userAccountRepository.getReferenceById(user.getId());
         order.changeStatus(OrderStatus.CANCELLED, changedBy, "Otkazao kupac");
+        mailer.cancelled(order);
         return toDetail(order);
     }
 
@@ -236,6 +239,7 @@ public class OrderService {
         {
             releaseReservation(order);
             order.changeStatus(OrderStatus.CANCELLED, null, "Istekla rezervacija (" + reservationMinutes + " min)");
+            mailer.expired(order);
         }
         return expired.size();
     }

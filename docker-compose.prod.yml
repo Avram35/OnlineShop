@@ -26,6 +26,16 @@ services:
       SHOP_PASSWORD_RESET_LOG_LINK: "false"
       FRONTEND_URL: https://${SITE_DOMAIN}
       COOKIE_SECURE: "true"
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_STARTTLS: "true"
+      MAIL_FROM: ${MAIL_FROM:-}
+    ports: !reset []
+
+  mailpit:
+    profiles: [local]
     ports: !reset []
 
   payment-provider:

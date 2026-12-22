@@ -15,6 +15,7 @@ import fin.onlineshop.payment.entity.Payment;
 import fin.onlineshop.payment.entity.PaymentMethod;
 import fin.onlineshop.payment.repository.PaymentRepository;
 import fin.onlineshop.payment.repository.RefundRepository;
+import fin.onlineshop.payment.service.RefundService;
 import fin.onlineshop.shipping.dto.ModeratorOrderItem;
 import fin.onlineshop.shipping.dto.ModeratorOrderResponse;
 import fin.onlineshop.shipping.dto.ShipmentRequest;
@@ -46,18 +47,20 @@ public class ShippingService {
     private final ShipmentRepository shipmentRepository;
     private final PaymentRepository paymentRepository;
     private final RefundRepository refundRepository;
+    private final RefundService refundService;
     private final StockRepository stockRepository;
     private final UserAccountRepository userAccountRepository;
     private final OrderService orderService;
     private final OrderMailer mailer;
 
-    public ShippingService(CustomerOrderRepository orderRepository, ShipmentRepository shipmentRepository, PaymentRepository paymentRepository, RefundRepository refundRepository,
+    public ShippingService(CustomerOrderRepository orderRepository, ShipmentRepository shipmentRepository, PaymentRepository paymentRepository, RefundRepository refundRepository, RefundService refundService,
                            StockRepository stockRepository, UserAccountRepository userAccountRepository, OrderService orderService, OrderMailer mailer)
     {
         this.orderRepository = orderRepository;
         this.shipmentRepository = shipmentRepository;
         this.paymentRepository = paymentRepository;
         this.refundRepository = refundRepository;
+        this.refundService = refundService;
         this.stockRepository = stockRepository;
         this.userAccountRepository = userAccountRepository;
         this.orderService = orderService;
@@ -137,6 +140,20 @@ public class ShippingService {
                     : "Uplata je već upisana!");
         }
         paymentRepository.save(new Payment(order, PaymentMethod.CASH_ON_DELIVERY, order.getTotal(), true, null));
+        return toResponse(order);
+    }
+
+    public ModeratorOrderResponse cancel(CurrentUser moderator, Long id, String reason)
+    {
+        CustomerOrder order = lockOrder(id);
+        if (order.getStatus() != OrderStatus.PROCESSING)
+        {
+            throw new ApiException(HttpStatus.CONFLICT, "Može da se otkaže samo porudžbina u obradi (sada: " + order.getStatus() + ")!");
+        }
+        orderService.releaseReservation(order);
+        BigDecimal refunded = refundService.refundRemaining(order.getId());
+        order.changeStatus(OrderStatus.CANCELLED, account(moderator), "Otkazala prodavnica: " + reason);
+        mailer.cancelledByShop(order, reason, refunded);
         return toResponse(order);
     }
 

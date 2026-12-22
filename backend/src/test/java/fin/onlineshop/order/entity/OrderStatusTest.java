@@ -24,7 +24,7 @@ class OrderStatusTest {
 
     private static final Map<OrderStatus, Set<OrderStatus>> ALLOWED = Map.of(
             CREATED, Set.of(PROCESSING, CANCELLED),
-            PROCESSING, Set.of(SHIPPED),
+            PROCESSING, Set.of(SHIPPED, CANCELLED),
             SHIPPED, Set.of(DELIVERED),
             DELIVERED, Set.of(RETURNED),
             CANCELLED, Set.of(),

@@ -57,7 +57,11 @@ class OrderMailerTest {
         mailer.returnRejected(order);
         mailer.returned(order, new BigDecimal("123980.00"));
 
-        assertThat(sent).hasSize(8).allSatisfy(e ->
+        mailer.cancelledByShop(order, "Nema robe", BigDecimal.ZERO);
+        assertThat(last().text()).contains("Razlog: Nema robe").doesNotContain("Vraćen iznos");
+        mailer.cancelledByShop(order, "Nema robe", new BigDecimal("123980.00"));
+
+        assertThat(sent).hasSize(10).allSatisfy(e ->
                 assertThat(((Email) e).text()).contains("PO-2026-ABCD2345").doesNotContain("zlonameran", "Tajna ulica", "0641234567"));
         assertThat(((Email) sent.get(1)).text()).contains("Kurir: D Express", "Broj za praćenje: DE123");
         assertThat(last().text()).contains("Vraćen iznos: 123.980,00 RSD");

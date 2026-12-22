@@ -12,10 +12,9 @@ import fin.onlineshop.order.entity.OrderStatus;
 import fin.onlineshop.order.repository.CustomerOrderRepository;
 import fin.onlineshop.order.service.OrderMailer;
 import fin.onlineshop.order.service.OrderService;
-import fin.onlineshop.payment.entity.Payment;
-import fin.onlineshop.payment.entity.Refund;
 import fin.onlineshop.payment.repository.PaymentRepository;
 import fin.onlineshop.payment.repository.RefundRepository;
+import fin.onlineshop.payment.service.RefundService;
 import fin.onlineshop.shipping.dto.ReturnResponse;
 import fin.onlineshop.shipping.entity.ReturnRequest;
 import fin.onlineshop.shipping.entity.ReturnStatus;
@@ -45,6 +44,7 @@ public class ReturnService {
     private final ShipmentRepository shipmentRepository;
     private final PaymentRepository paymentRepository;
     private final RefundRepository refundRepository;
+    private final RefundService refundService;
     private final StockRepository stockRepository;
     private final UserAccountRepository userAccountRepository;
     private final OrderService orderService;
@@ -52,7 +52,7 @@ public class ReturnService {
     private final int returnDays;
 
     public ReturnService(ReturnRequestRepository returnRepository, CustomerOrderRepository orderRepository, ShipmentRepository shipmentRepository, PaymentRepository paymentRepository,
-                         RefundRepository refundRepository, StockRepository stockRepository, UserAccountRepository userAccountRepository, OrderService orderService, OrderMailer mailer,
+                         RefundRepository refundRepository, RefundService refundService, StockRepository stockRepository, UserAccountRepository userAccountRepository, OrderService orderService, OrderMailer mailer,
                          @Value("${shop.return-days}") int returnDays)
     {
         this.returnRepository = returnRepository;
@@ -60,6 +60,7 @@ public class ReturnService {
         this.shipmentRepository = shipmentRepository;
         this.paymentRepository = paymentRepository;
         this.refundRepository = refundRepository;
+        this.refundService = refundService;
         this.stockRepository = stockRepository;
         this.userAccountRepository = userAccountRepository;
         this.orderService = orderService;
@@ -124,14 +125,7 @@ public class ReturnService {
                 .sorted(Comparator.comparing(OrderItem::getProductId))
                 .forEach(item -> stockRepository.restock(item.getProductId(), item.getQuantity()));
 
-        for (Payment payment : paymentRepository.findSuccessfulForUpdate(order.getId()))
-        {
-            BigDecimal remaining = payment.getAmount().subtract(refundRepository.sumByPaymentId(payment.getId()));
-            if (remaining.signum() > 0)
-            {
-                refundRepository.save(new Refund(payment, remaining));
-            }
-        }
+        refundService.refundRemaining(order.getId());
 
         returnRequest.markReceived();
         BigDecimal refunded = refundedFor(order);

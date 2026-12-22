@@ -3,6 +3,7 @@ package fin.onlineshop.shipping.controller;
 import fin.onlineshop.auth.security.CurrentUser;
 import fin.onlineshop.common.PageResponse;
 import fin.onlineshop.order.entity.OrderStatus;
+import fin.onlineshop.shipping.dto.CancelOrderRequest;
 import fin.onlineshop.shipping.dto.ModeratorOrderItem;
 import fin.onlineshop.shipping.dto.ModeratorOrderResponse;
 import fin.onlineshop.shipping.dto.ShipmentRequest;
@@ -20,10 +21,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-// Obrada porudzbina. Dve brave, kao kod admina:
-// 1) SecurityConfig: /api/moderator/** -> MODERATOR ili ADMIN
-// 2) @PreAuthorize: pregled sme i admin, a menjanje (otprema, isporuka, uplata) SAMO moderator,
-//    jer su uloge namerno razdvojene: ko menja cene ne menja i status porudzbine.
 @PreAuthorize("hasAnyRole('MODERATOR', 'ADMIN')")
 @RestController
 @RequestMapping("/api/moderator/orders")
@@ -36,7 +33,6 @@ public class ModeratorOrderController {
         this.shippingService = shippingService;
     }
 
-    // ?status=PROCESSING&page=0&size=20, najnovije prve
     @GetMapping
     public PageResponse<ModeratorOrderItem> list(@RequestParam(required = false) OrderStatus status, @PageableDefault(size = 20) Pageable pageable)
     {
@@ -68,5 +64,12 @@ public class ModeratorOrderController {
     public ModeratorOrderResponse cashPayment(@AuthenticationPrincipal CurrentUser user, @PathVariable Long id)
     {
         return shippingService.cashPayment(user, id);
+    }
+
+    @PreAuthorize("hasRole('MODERATOR')")
+    @PostMapping("/{id}/cancel")
+    public ModeratorOrderResponse cancel(@AuthenticationPrincipal CurrentUser user, @PathVariable Long id, @Valid @RequestBody CancelOrderRequest body)
+    {
+        return shippingService.cancel(user, id, body.reason().strip());
     }
 }

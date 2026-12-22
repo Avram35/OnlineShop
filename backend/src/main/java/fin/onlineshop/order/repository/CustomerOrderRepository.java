@@ -47,4 +47,13 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
             where o.userAccount.id = :userId
             """)
     void anonymizeByUser(@Param("userId") Long userId, @Param("email") String email);
+
+    @Modifying(flushAutomatically = true)
+    @Query("""
+            update OrderStatusHistory h
+            set h.comment = 'Otkazala prodavnica'
+            where h.fromStatus = OrderStatus.PROCESSING and h.toStatus = OrderStatus.CANCELLED
+              and h.order.id in (select o.id from CustomerOrder o where o.userAccount.id = :userId)
+            """)
+    void clearCancelReasonsByUser(@Param("userId") Long userId);
 }

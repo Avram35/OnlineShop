@@ -52,6 +52,12 @@ public class OrderMailer {
         send(order, "je otkazana", "Vaša porudžbina " + order.getNumber() + " je otkazana na vaš zahtev.");
     }
 
+    public void cancelledByShop(CustomerOrder order, String reason, BigDecimal refunded)
+    {
+        String money = refunded.signum() > 0 ? "\n\nVraćen iznos: " + money(refunded) : "";
+        send(order, "je otkazana", "Nažalost, morali smo da otkažemo vašu porudžbinu " + order.getNumber() + ".\n\nRazlog: " + reason + money);
+    }
+
     public void expired(CustomerOrder order)
     {
         send(order, "je otkazana", "Vaša porudžbina " + order.getNumber() + " je otkazana, jer nije plaćena na vreme. Ako i dalje želite ove proizvode, napravite novu porudžbinu.");

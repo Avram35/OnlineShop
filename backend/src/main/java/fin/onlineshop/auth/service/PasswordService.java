@@ -1,5 +1,7 @@
 package fin.onlineshop.auth.service;
 
+import fin.onlineshop.audit.entity.AuditAction;
+import fin.onlineshop.audit.service.AuditService;
 import fin.onlineshop.auth.entity.PasswordResetToken;
 import fin.onlineshop.auth.entity.UserAccount;
 import fin.onlineshop.auth.repository.PasswordResetTokenRepository;
@@ -29,16 +31,18 @@ public class PasswordService {
     private final UserAccountRepository users;
     private final PasswordResetTokenRepository tokens;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService audit;
     private final String frontendUrl;
     private final Duration validFor;
     private final boolean logLink;
 
-    public PasswordService(UserAccountRepository users, PasswordResetTokenRepository tokens, PasswordEncoder passwordEncoder,
+    public PasswordService(UserAccountRepository users, PasswordResetTokenRepository tokens, PasswordEncoder passwordEncoder, AuditService audit,
                            @Value("${shop.frontend-url}") String frontendUrl,
                            @Value("${shop.password-reset-minutes:60}") long minutes,
                            @Value("${shop.password-reset-log-link:false}") boolean logLink)
     {
         this.logLink = logLink;
+        this.audit = audit;
         this.users = users;
         this.tokens = tokens;
         this.passwordEncoder = passwordEncoder;
@@ -61,6 +65,7 @@ public class PasswordService {
         tokens.deleteByUser(account.getId());
         String token = Hashing.newToken();
         tokens.save(new PasswordResetToken(account, Hashing.sha256(token), LocalDateTime.now().plus(validFor)));
+        audit.record(AuditAction.PASSWORD_RESET_REQUESTED, AuditService.user(account.getId()));
 
         if (logLink)
         {
@@ -91,6 +96,7 @@ public class PasswordService {
 
         account.setPasswordHash(passwordEncoder.encode(newPassword));
         tokens.deleteByUser(account.getId());
+        audit.record(AuditAction.PASSWORD_RESET, AuditService.user(account.getId()));
     }
 
     @Transactional
@@ -109,6 +115,7 @@ public class PasswordService {
 
         account.setPasswordHash(passwordEncoder.encode(newPassword));
         tokens.deleteByUser(account.getId());
+        audit.record(AuditAction.PASSWORD_CHANGED, AuditService.user(account.getId()));
         return account;
     }
 

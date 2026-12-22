@@ -1,5 +1,7 @@
 package fin.onlineshop.auth.controller;
 
+import fin.onlineshop.audit.entity.AuditAction;
+import fin.onlineshop.audit.service.AuditService;
 import fin.onlineshop.auth.dto.LoginRequest;
 import fin.onlineshop.auth.dto.RegisterRequest;
 import fin.onlineshop.auth.dto.UserResponse;
@@ -31,6 +33,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Optional;
+
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
@@ -42,10 +46,12 @@ public class AuthController {
     private final UserAccountRepository users;
     private final LoginThrottle loginThrottle;
     private final KnownDeviceCookie knownDevice;
+    private final AuditService audit;
 
     public AuthController(AuthService authService, AuthenticationManager authenticationManager, SecurityContextRepository securityContextRepository,
-                          UserAccountRepository users, LoginThrottle loginThrottle, KnownDeviceCookie knownDevice)
+                          UserAccountRepository users, LoginThrottle loginThrottle, KnownDeviceCookie knownDevice, AuditService audit)
     {
+        this.audit = audit;
         this.users = users;
         this.loginThrottle = loginThrottle;
         this.knownDevice = knownDevice;
@@ -61,6 +67,7 @@ public class AuthController {
         UserAccount account = authService.register(body);
         startSession(account.getEmail(), body.password(), request, response);
         knownDevice.remember(request, response, account);
+        audit.record(AuditAction.ACCOUNT_REGISTERED, AuditService.user(account.getId()));
         return UserResponse.of(account);
     }
 
@@ -68,7 +75,8 @@ public class AuthController {
     public UserResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response)
      {
         String email = AuthService.normalizeEmail(body.email());
-        String attemptKey = users.findByEmail(email)
+        Optional<UserAccount> known = users.findByEmail(email);
+        String attemptKey = known
                 .flatMap(account -> knownDevice.deviceId(request, account).map(device -> "device|" + account.getId() + "|" + device))
                 .orElse("account|" + email);
         long wait = loginThrottle.tryAttempt(attemptKey);
@@ -79,10 +87,20 @@ public class AuthController {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Previše pokušaja. Pokušajte ponovo za " + time + "!");
         }
 
-        CurrentUser principal = startSession(email, body.password(), request, response);
+        CurrentUser principal;
+        try
+        {
+            principal = startSession(email, body.password(), request, response);
+        }
+        catch (ApiException e)
+        {
+            audit.record(AuditAction.LOGIN_FAILED, known.map(a -> AuditService.user(a.getId())).orElse(null));
+            throw e;
+        }
         loginThrottle.success(attemptKey);
         UserAccount account = authService.currentAccount(principal);
         knownDevice.remember(request, response, account);
+        audit.record(AuditAction.LOGIN_SUCCESS, AuditService.user(account.getId()));
         return UserResponse.of(account);
     }
 

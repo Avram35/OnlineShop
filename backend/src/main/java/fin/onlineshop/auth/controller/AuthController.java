@@ -3,7 +3,10 @@ package fin.onlineshop.auth.controller;
 import fin.onlineshop.audit.entity.AuditAction;
 import fin.onlineshop.audit.service.AuditService;
 import fin.onlineshop.auth.dto.LoginRequest;
+import fin.onlineshop.auth.dto.LoginResult;
 import fin.onlineshop.auth.dto.RegisterRequest;
+import fin.onlineshop.auth.dto.TwoFactorCodeRequest;
+import fin.onlineshop.auth.dto.TwoFactorRequiredResponse;
 import fin.onlineshop.auth.dto.UserResponse;
 import fin.onlineshop.auth.entity.UserAccount;
 import fin.onlineshop.auth.repository.UserAccountRepository;
@@ -12,6 +15,7 @@ import fin.onlineshop.auth.security.KnownDeviceCookie;
 import fin.onlineshop.auth.security.LoginSession;
 import fin.onlineshop.auth.service.AuthService;
 import fin.onlineshop.auth.service.LoginThrottle;
+import fin.onlineshop.auth.service.TwoFactorService;
 import fin.onlineshop.common.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -44,10 +48,12 @@ public class AuthController {
     private final LoginThrottle loginThrottle;
     private final KnownDeviceCookie knownDevice;
     private final AuditService audit;
+    private final TwoFactorService twoFactor;
 
     public AuthController(AuthService authService, AuthenticationManager authenticationManager, LoginSession loginSession,
-                          UserAccountRepository users, LoginThrottle loginThrottle, KnownDeviceCookie knownDevice, AuditService audit)
+                          UserAccountRepository users, LoginThrottle loginThrottle, KnownDeviceCookie knownDevice, AuditService audit, TwoFactorService twoFactor)
     {
+        this.twoFactor = twoFactor;
         this.audit = audit;
         this.users = users;
         this.loginThrottle = loginThrottle;
@@ -69,13 +75,11 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public UserResponse login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response)
+    public ResponseEntity<LoginResult> login(@Valid @RequestBody LoginRequest body, HttpServletRequest request, HttpServletResponse response)
      {
         String email = AuthService.normalizeEmail(body.email());
         Optional<UserAccount> known = users.findByEmail(email);
-        String attemptKey = known
-                .flatMap(account -> knownDevice.deviceId(request, account).map(device -> "device|" + account.getId() + "|" + device))
-                .orElse("account|" + email);
+        String attemptKey = attemptKey(request, known, email);
         loginThrottle.check(attemptKey, response);
 
         CurrentUser principal;
@@ -90,10 +94,32 @@ public class AuthController {
         }
         loginThrottle.success(attemptKey);
         UserAccount account = authService.currentAccount(principal);
-        loginSession.open(principal, request, response);
-        knownDevice.remember(request, response, account);
-        audit.record(AuditAction.LOGIN_SUCCESS, AuditService.user(account.getId()));
-        return UserResponse.of(account);
+        if (account.needsTwoFactor())
+        {
+            loginSession.waitForSecondStep(principal, request);
+            return ResponseEntity.status(HttpStatus.ACCEPTED).body(new TwoFactorRequiredResponse(true));
+        }
+        return ResponseEntity.ok(finishLogin(principal, account, request, response));
+    }
+
+    @PostMapping("/login/2fa")
+    public UserResponse loginSecondStep(@Valid @RequestBody TwoFactorCodeRequest body, HttpServletRequest request, HttpServletResponse response)
+    {
+        UserAccount account = loginSession.pending(request)
+                .flatMap(login -> users.findById(login.accountId())
+                        .filter(a -> a.isActive() && a.getDeletedAt() == null && a.needsTwoFactor())
+                        .filter(a -> CurrentUser.stampOf(a).equals(login.stamp())))
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Prijava je istekla. Prijavite se ponovo!"));
+
+        String attemptKey = "2fa|" + attemptKey(request, Optional.of(account), account.getEmail());
+        loginThrottle.check(attemptKey, response);
+        if (!twoFactor.verify(account.getId(), body.code()))
+        {
+            audit.record(AuditAction.TWO_FACTOR_FAILED, AuditService.user(account.getId()));
+            throw TwoFactorService.wrongCode();
+        }
+        loginThrottle.success(attemptKey);
+        return finishLogin(new CurrentUser(account), account, request, response);
     }
 
     @GetMapping("/me")
@@ -104,6 +130,21 @@ public class AuthController {
             return ResponseEntity.noContent().build();
         }
         return ResponseEntity.ok(UserResponse.of(authService.currentAccount(principal)));
+    }
+
+    private String attemptKey(HttpServletRequest request, Optional<UserAccount> known, String email)
+    {
+        return known
+                .flatMap(account -> knownDevice.deviceId(request, account).map(device -> "device|" + account.getId() + "|" + device))
+                .orElse("account|" + email);
+    }
+
+    private UserResponse finishLogin(CurrentUser principal, UserAccount account, HttpServletRequest request, HttpServletResponse response)
+    {
+        loginSession.open(principal, request, response);
+        knownDevice.remember(request, response, account);
+        audit.record(AuditAction.LOGIN_SUCCESS, AuditService.user(account.getId()));
+        return UserResponse.of(account);
     }
 
     private CurrentUser checkPassword(String email, String password)

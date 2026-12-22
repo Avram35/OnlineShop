@@ -13,6 +13,7 @@ import RegisterPage from './pages/RegisterPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
+import DeleteAccountPage from './pages/DeleteAccountPage'
 import NotFoundPage from './pages/NotFoundPage'
 import PrivacyPage from './pages/PrivacyPage'
 import AdminPage from './pages/AdminPage'
@@ -46,6 +47,9 @@ function App() {
         <Route element={<RoleRoute roles={['CUSTOMER', 'MODERATOR', 'ADMIN']} />}>
           <Route path="/moje-porudzbine" element={<MyOrdersPage />} />
           <Route path="/promena-lozinke" element={<ChangePasswordPage />} />
+        </Route>
+        <Route element={<RoleRoute roles={['CUSTOMER']} />}>
+          <Route path="/brisanje-naloga" element={<DeleteAccountPage />} />
         </Route>
         <Route element={<RoleRoute roles={['ADMIN']} />}>
           <Route path="/admin" element={<AdminPage />} />

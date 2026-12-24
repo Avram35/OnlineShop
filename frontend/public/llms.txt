@@ -1,0 +1,21 @@
+# OnlineShop
+
+> Online prodavnica tehnike. Kupac pregleda katalog, dodaje proizvode u korpu, pravi porudžbinu, plaća karticom ili pouzećem, prati isporuku i može da zatraži povraćaj u roku od 14 dana. Kupovina je moguća i bez naloga.
+
+Sajt je studentski projekat. Cene su u dinarima i sadrže PDV.
+
+## Kupovina
+
+- [Katalog](/katalog): svi proizvodi, pretraga i filtriranje po kategoriji i ceni
+- [Korpa](/korpa): proizvodi izabrani za kupovinu
+- [Praćenje porudžbine](/pracenje): status porudžbine preko broja porudžbine i emaila
+
+## Nalog
+
+- [Prijava](/prijava)
+- [Registracija](/registracija)
+- [Zaboravljena lozinka](/zaboravljena-lozinka)
+
+## Ostalo
+
+- [Privatnost](/privatnost): koji lični podaci se čuvaju, zašto i kako se nalog briše

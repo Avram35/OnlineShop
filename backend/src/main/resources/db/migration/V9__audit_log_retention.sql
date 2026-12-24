@@ -1,0 +1,12 @@
+CREATE INDEX IX_AuditLog_CreatedAt ON AuditLog (CreatedAt);
+
+DROP TRIGGER TR_AuditLog_NoDelete;
+
+DELIMITER $$
+CREATE TRIGGER TR_AuditLog_NoDelete BEFORE DELETE ON AuditLog
+FOR EACH ROW
+IF OLD.CreatedAt > SYSDATE() - INTERVAL 1 YEAR THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'AuditLog is append-only';
+END IF$$
+
+DELIMITER ;

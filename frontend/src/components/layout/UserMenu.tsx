@@ -76,6 +76,24 @@ function UserMenu({ user, onLogout }: UserMenuProps) {
           >
             Promena lozinke
           </Link>
+          {user.role === 'CUSTOMER' && (
+            <Link
+              to="/brisanje-naloga"
+              onClick={() => setOpen(false)}
+              className="block px-4 py-2 text-ink hover:bg-surface"
+            >
+              Brisanje naloga
+            </Link>
+          )}
+          {user.role === 'ADMIN' && (
+            <Link
+              to="/admin/2fa"
+              onClick={() => setOpen(false)}
+              className="block px-4 py-2 text-ink hover:bg-surface"
+            >
+              Dvofaktorska prijava
+            </Link>
+          )}
           <button
             type="button"
             onClick={handleLogout}

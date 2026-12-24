@@ -12,10 +12,8 @@ import java.time.ZoneOffset;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Ogranicenje zahteva po IP adresi, bez Spring-a i baze (brzo). Sat je lazni, da ne cekamo 15 minuta.
 class RateLimitFilterTest {
 
-    // sat koji test pomera rucno
     static class TestClock extends Clock {
         Instant now = Instant.parse("2026-12-01T12:00:00Z");
         @Override public ZoneOffset getZone() { return ZoneOffset.UTC; }
@@ -24,9 +22,8 @@ class RateLimitFilterTest {
     }
 
     private final TestClock clock = new TestClock();
-    private final RateLimitFilter filter = new RateLimitFilter(true, clock);
+    private final RateLimitFilter filter = new RateLimitFilter(true, clock, 100);
 
-    // vraca status: 200 ako je zahtev pusten dalje (do kontrolera), inace ono sto je filter vratio
     private int send(String method, String path, String ip) throws Exception
     {
         MockHttpServletRequest request = new MockHttpServletRequest(method, path);
@@ -38,7 +35,6 @@ class RateLimitFilterTest {
         return chain.getRequest() != null ? 200 : response.getStatus();
     }
 
-    // pogadjanje broja porudzbine: 20 pokusaja prolazi, 21. dobija 429
     @Test
     void trackIsLimitedPerIp() throws Exception
     {
@@ -55,11 +51,9 @@ class RateLimitFilterTest {
         assertThat(response.getHeader("Retry-After")).isEqualTo("900");
         assertThat(response.getContentAsString()).contains("Previše pokušaja. Pokušajte ponovo za 15 min!");
 
-        // druga adresa nije pogodjena
         assertThat(send("POST", "/api/orders/track", "10.0.0.2")).isEqualTo(200);
     }
 
-    // posle 15 minuta brojac krece iz pocetka
     @Test
     void windowResetsAfter15Minutes() throws Exception
     {
@@ -76,7 +70,6 @@ class RateLimitFilterTest {
         assertThat(send("POST", "/api/orders", "10.0.0.3")).isEqualTo(200);
     }
 
-    // svaka putanja ima svoj brojac i svoje ogranicenje
     @Test
     void eachRuleHasItsOwnLimit() throws Exception
     {
@@ -86,10 +79,8 @@ class RateLimitFilterTest {
         }
         assertThat(send("POST", "/api/auth/register", "10.0.0.4")).isEqualTo(429);
 
-        // prijava sa iste adrese ima svoj brojac (20)
         assertThat(send("POST", "/api/auth/login", "10.0.0.4")).isEqualTo(200);
 
-        // placanje: ID porudzbine u putanji ne pravi novi brojac
         for (int i = 0; i < 20; i++)
         {
             assertThat(send("POST", "/api/orders/" + (i + 1) + "/payment", "10.0.0.4")).isEqualTo(200);
@@ -97,7 +88,6 @@ class RateLimitFilterTest {
         assertThat(send("POST", "/api/orders/99/payment", "10.0.0.4")).isEqualTo(429);
     }
 
-    // zahtev za novu lozinku: 10 (svaki salje link i brise stari), potvrda: 20
     @Test
     void passwordResetIsLimited() throws Exception
     {
@@ -114,7 +104,6 @@ class RateLimitFilterTest {
         assertThat(send("POST", "/api/auth/password-reset/confirm", "10.0.0.7")).isEqualTo(429);
     }
 
-    // GET i ostale putanje se ne ogranicavaju (katalog, korpa, pregled porudzbine)
     @Test
     void otherRequestsAreNotLimited() throws Exception
     {
@@ -127,9 +116,34 @@ class RateLimitFilterTest {
     }
 
     @Test
+    void cancelAndReturnAreLimited() throws Exception
+    {
+        for (int i = 0; i < 20; i++)
+        {
+            assertThat(send("POST", "/api/orders/" + (i + 1) + "/cancel", "10.0.0.8")).isEqualTo(200);
+            assertThat(send("POST", "/api/orders/" + (i + 1) + "/return", "10.0.0.8")).isEqualTo(i < 10 ? 200 : 429);
+        }
+        assertThat(send("POST", "/api/orders/99/cancel", "10.0.0.8")).isEqualTo(429);
+    }
+
+    @Test
+    void manyAddressesDoNotUnblockAttacker() throws Exception
+    {
+        for (int i = 0; i < 21; i++)
+        {
+            send("POST", "/api/auth/login", "10.0.0.9");
+        }
+        for (int i = 0; i < 500; i++)
+        {
+            assertThat(send("POST", "/api/auth/login", "10.1." + i / 250 + "." + i % 250)).isEqualTo(200);
+        }
+        assertThat(send("POST", "/api/auth/login", "10.0.0.9")).isEqualTo(429);
+    }
+
+    @Test
     void canBeTurnedOff() throws Exception
     {
-        RateLimitFilter off = new RateLimitFilter(false, clock);
+        RateLimitFilter off = new RateLimitFilter(false, clock, 100);
         for (int i = 0; i < 50; i++)
         {
             MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/orders/track");

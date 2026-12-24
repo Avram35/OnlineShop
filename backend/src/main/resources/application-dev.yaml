@@ -1,4 +1,15 @@
 spring:
   flyway:
     locations: classpath:db/migration,classpath:db/seed
-    out-of-order: true   # lokalne baze vec imaju V100 (seed), a nove migracije (V5...) imaju manji broj
+    out-of-order: true
+shop:
+  password-reset-log-link: true
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    csrf:
+      enabled: true
+    operations-sorter: alpha
+    tags-sorter: alpha

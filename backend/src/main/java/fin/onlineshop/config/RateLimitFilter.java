@@ -21,50 +21,44 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-// Ogranicenje broja zahteva po IP adresi za osetljive POST putanje.
-// Bez ovoga skripta (curl u petlji) moze da:
-//   - proba svih 10 000 brojeva porudzbine za poznat email (/api/orders/track) i procita tudje ime, telefon i adresu,
-//   - pravi porudzbine sa raznim emailovima i tako drzi celu zalihu rezervisanom (pretnja 15),
-//   - proba ukradene kartice kroz nove porudzbine, ili pogadja lozinke.
-// Jednostavno: brojac po (putanja, IP) u memoriji, prozor od 15 minuta. Pravo ogranicenje prijave sa sve duzim cekanjem
-// i zapisom u bazi je BEZ-01 (V5, posle MVP-a).
-// IP adresa: request.getRemoteAddr(). Iza Caddy-ja i nginx-a to je prava adresa posetioca iz X-Forwarded-For
-// (server.forward-headers-strategy: native preskace adrese kontejnera); Caddy odbacuje adresu koju posetilac sam podmetne.
-// Order -110: pre Spring Security-ja (-100), pa se broji i odbija svaki pokusaj, i onaj bez CSRF tokena ili prijave.
 @Component
 @Order(-110)
 public class RateLimitFilter extends OncePerRequestFilter {
 
     static final Duration WINDOW = Duration.ofMinutes(15);
-    private static final int MAX_TRACKED = 100_000;   // zastita memorije ako neko salje sa mnogo adresa
+    private static final int MAX_TRACKED = 100_000;
 
-    // POST putanja -> najvise zahteva po IP adresi u prozoru od 15 minuta
     record Rule(String name, PathPattern pattern, int limit) { }
 
     private static final PathPatternParser PARSER = new PathPatternParser();
     static final List<Rule> RULES = List.of(
             new Rule("login", PARSER.parse("/api/auth/login"), 20),
+            new Rule("login-2fa", PARSER.parse("/api/auth/login/2fa"), 20),
             new Rule("register", PARSER.parse("/api/auth/register"), 10),
             new Rule("checkout", PARSER.parse("/api/orders"), 10),
+            new Rule("cancel", PARSER.parse("/api/orders/*/cancel"), 20),
+            new Rule("return", PARSER.parse("/api/orders/*/return"), 10),
             new Rule("track", PARSER.parse("/api/orders/track"), 20),
             new Rule("payment", PARSER.parse("/api/orders/*/payment"), 20),
             new Rule("reset-request", PARSER.parse("/api/auth/password-reset/request"), 10),
             new Rule("reset-confirm", PARSER.parse("/api/auth/password-reset/confirm"), 20));
 
-    private record Window(long start, int count) { }
+    private record Window(long start, int count, boolean blocked) { }
 
     private final boolean enabled;
     private final Clock clock;
+    private final int maxTracked;
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
 
     @Autowired
     public RateLimitFilter(@Value("${shop.rate-limit.enabled:true}") boolean enabled)
     {
-        this(enabled, Clock.systemUTC());
+        this(enabled, Clock.systemUTC(), MAX_TRACKED);
     }
 
-    RateLimitFilter(boolean enabled, Clock clock)
+    RateLimitFilter(boolean enabled, Clock clock, int maxTracked)
     {
+        this.maxTracked = maxTracked;
         this.enabled = enabled;
         this.clock = clock;
     }
@@ -99,21 +93,20 @@ public class RateLimitFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    // broji zahtev; vraca 0 ako sme, inace koliko sekundi do kraja prozora
     private long hit(String key, int limit)
     {
         long now = clock.millis();
-        if (windows.size() > MAX_TRACKED)
+        if (windows.size() >= maxTracked)
         {
             windows.values().removeIf(w -> now - w.start() >= WINDOW.toMillis());
-            if (windows.size() > MAX_TRACKED)
+            if (windows.size() >= maxTracked)
             {
-                windows.clear();
+                windows.values().removeIf(w -> !w.blocked());
             }
         }
 
         Window window = windows.compute(key, (k, w) ->
-                w == null || now - w.start() >= WINDOW.toMillis() ? new Window(now, 1) : new Window(w.start(), w.count() + 1));
+                w == null || now - w.start() >= WINDOW.toMillis() ? new Window(now, 1, false) : new Window(w.start(), w.count() + 1, w.count() >= limit));
 
         if (window.count() <= limit)
         {

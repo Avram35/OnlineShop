@@ -13,6 +13,7 @@ import RegisterPage from './pages/RegisterPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
 import ChangePasswordPage from './pages/ChangePasswordPage'
+import DeleteAccountPage from './pages/DeleteAccountPage'
 import NotFoundPage from './pages/NotFoundPage'
 import PrivacyPage from './pages/PrivacyPage'
 import AdminPage from './pages/AdminPage'
@@ -21,6 +22,8 @@ import AdminCategoriesPage from './pages/AdminCategoriesPage'
 import AdminAttributesPage from './pages/AdminAttributesPage'
 import AdminUsersPage from './pages/AdminUsersPage'
 import AdminReportsPage from './pages/AdminReportsPage'
+import AdminTwoFactorPage from './pages/AdminTwoFactorPage'
+import AdminAuditLogPage from './pages/AdminAuditLogPage'
 import ModeratorPage from './pages/ModeratorPage'
 import ModeratorOrderPage from './pages/ModeratorOrderPage'
 import ModeratorReturnsPage from './pages/ModeratorReturnsPage'
@@ -46,6 +49,9 @@ function App() {
           <Route path="/moje-porudzbine" element={<MyOrdersPage />} />
           <Route path="/promena-lozinke" element={<ChangePasswordPage />} />
         </Route>
+        <Route element={<RoleRoute roles={['CUSTOMER']} />}>
+          <Route path="/brisanje-naloga" element={<DeleteAccountPage />} />
+        </Route>
         <Route element={<RoleRoute roles={['ADMIN']} />}>
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/admin/proizvod/novi" element={<AdminProductPage />} />
@@ -54,6 +60,8 @@ function App() {
           <Route path="/admin/karakteristike" element={<AdminAttributesPage />} />
           <Route path="/admin/korisnici" element={<AdminUsersPage />} />
           <Route path="/admin/izvestaji" element={<AdminReportsPage />} />
+          <Route path="/admin/2fa" element={<AdminTwoFactorPage />} />
+          <Route path="/admin/evidencija" element={<AdminAuditLogPage />} />
         </Route>
         <Route element={<RoleRoute roles={['MODERATOR', 'ADMIN']} />}>
           <Route path="/moderator" element={<ModeratorPage />} />

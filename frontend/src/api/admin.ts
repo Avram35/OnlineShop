@@ -72,6 +72,66 @@ export async function updateAttribute(id: number, name: string, value: string) {
   return api.put('/admin/attributes/' + id, { name: name, value: value })
 }
 
+export interface TwoFactorStatus {
+  enabled: boolean
+  required: boolean
+  backupCodesLeft: number
+}
+
+export interface TwoFactorSetup {
+  secret: string
+  otpauthUri: string
+}
+
+export async function getTwoFactorStatus(): Promise<TwoFactorStatus> {
+  return api.get('/admin/2fa')
+}
+
+export async function startTwoFactorSetup(password: string): Promise<TwoFactorSetup> {
+  return api.post('/admin/2fa/setup', { password: password })
+}
+
+export async function enableTwoFactor(code: string): Promise<{ backupCodes: string[] }> {
+  return api.post('/admin/2fa/enable', { code: code })
+}
+
+export async function newBackupCodes(password: string, code: string): Promise<{ backupCodes: string[] }> {
+  return api.post('/admin/2fa/backup-codes', { password: password, code: code })
+}
+
+export async function disableTwoFactor(password: string, code: string) {
+  return api.post('/admin/2fa/disable', { password: password, code: code })
+}
+
+export interface AuditLogItem {
+  id: number
+  createdAt: string
+  action: string
+  userId: number | null
+  userEmail: string | null
+  entity: string | null
+  oldValue: string | null
+  newValue: string | null
+  ipAddress: string | null
+}
+
+export interface AuditLogList {
+  items: AuditLogItem[]
+  page: number
+  size: number
+  totalItems: number
+  totalPages: number
+}
+
+export async function getAuditLog(action: string, userId: string, page: number): Promise<AuditLogList> {
+  const params = new URLSearchParams()
+  if (action) params.set('action', action)
+  if (userId) params.set('userId', userId)
+  params.set('page', String(page))
+  params.set('size', '20')
+  return api.get('/admin/audit-log?' + params.toString())
+}
+
 export interface AdminUserList {
   items: AdminUser[]
   page: number

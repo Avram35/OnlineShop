@@ -7,6 +7,8 @@ import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.mariadb.MariaDBContainer;
 import org.testcontainers.utility.DockerImageName;
 
+import java.util.Base64;
+
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
@@ -24,10 +26,10 @@ public class TestcontainersConfiguration {
 			registry.add("DB_MIGRATION_USER", db::getUsername);
 			registry.add("DB_MIGRATION_PASSWORD", db::getPassword);
 			registry.add("spring.flyway.locations", () -> "classpath:db/migration,classpath:db/seed");
-			registry.add("shop.upload-dir", () -> "target/test-uploads");   // slike iz testova ne idu u projekat
-			// testovi salju stotine zahteva sa iste adrese; ogranicenje se proverava posebno (RateLimitFilterTest)
+			registry.add("shop.upload-dir", () -> "target/test-uploads");
 			registry.add("shop.rate-limit.enabled", () -> "false");
-
+			registry.add("shop.password-reset-log-link", () -> "true");
+			registry.add("shop.two-factor.key", () -> Base64.getEncoder().encodeToString(new byte[32]));
 		};
 	}
 

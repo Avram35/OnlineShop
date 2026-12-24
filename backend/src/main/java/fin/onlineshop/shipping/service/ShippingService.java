@@ -9,11 +9,13 @@ import fin.onlineshop.order.entity.CustomerOrder;
 import fin.onlineshop.order.entity.OrderItem;
 import fin.onlineshop.order.entity.OrderStatus;
 import fin.onlineshop.order.repository.CustomerOrderRepository;
+import fin.onlineshop.order.service.OrderMailer;
 import fin.onlineshop.order.service.OrderService;
 import fin.onlineshop.payment.entity.Payment;
 import fin.onlineshop.payment.entity.PaymentMethod;
 import fin.onlineshop.payment.repository.PaymentRepository;
 import fin.onlineshop.payment.repository.RefundRepository;
+import fin.onlineshop.payment.service.RefundService;
 import fin.onlineshop.shipping.dto.ModeratorOrderItem;
 import fin.onlineshop.shipping.dto.ModeratorOrderResponse;
 import fin.onlineshop.shipping.dto.ShipmentRequest;
@@ -35,8 +37,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-// Moderator obradjuje porudzbine: lista, detalji, otprema, isporuka, upis uplate kod pouzeca.
-// Svaka akcija zakljuca porudzbinu (FOR UPDATE) i menja status samo kroz CustomerOrder.changeStatus.
 @Service
 @Transactional
 public class ShippingService {
@@ -47,25 +47,26 @@ public class ShippingService {
     private final ShipmentRepository shipmentRepository;
     private final PaymentRepository paymentRepository;
     private final RefundRepository refundRepository;
+    private final RefundService refundService;
     private final StockRepository stockRepository;
     private final UserAccountRepository userAccountRepository;
     private final OrderService orderService;
+    private final OrderMailer mailer;
 
-    public ShippingService(CustomerOrderRepository orderRepository, ShipmentRepository shipmentRepository, PaymentRepository paymentRepository, RefundRepository refundRepository,
-                           StockRepository stockRepository, UserAccountRepository userAccountRepository, OrderService orderService)
+    public ShippingService(CustomerOrderRepository orderRepository, ShipmentRepository shipmentRepository, PaymentRepository paymentRepository, RefundRepository refundRepository, RefundService refundService,
+                           StockRepository stockRepository, UserAccountRepository userAccountRepository, OrderService orderService, OrderMailer mailer)
     {
         this.orderRepository = orderRepository;
         this.shipmentRepository = shipmentRepository;
         this.paymentRepository = paymentRepository;
         this.refundRepository = refundRepository;
+        this.refundService = refundService;
         this.stockRepository = stockRepository;
         this.userAccountRepository = userAccountRepository;
         this.orderService = orderService;
+        this.mailer = mailer;
     }
 
-    // ---------- pregled ----------
-
-    // najnovije prve; status nije poslat = sve
     @Transactional(readOnly = true)
     public Page<ModeratorOrderItem> list(OrderStatus status, Pageable pageable)
     {
@@ -90,9 +91,6 @@ public class ShippingService {
         return toResponse(order);
     }
 
-    // ---------- otprema i isporuka ----------
-
-    // kurir + broj za pracenje; roba se skida sa zalihe i rezervacije; PROCESSING -> SHIPPED
     public ModeratorOrderResponse ship(CurrentUser moderator, Long id, ShipmentRequest body)
     {
         CustomerOrder order = lockOrder(id);
@@ -114,19 +112,19 @@ public class ShippingService {
         String tracking = body.trackingNumber().strip();
         shipmentRepository.save(new Shipment(order, courier, tracking));
         order.changeStatus(OrderStatus.SHIPPED, account(moderator), "Poslato: " + courier + ", " + tracking);
+        mailer.shipped(order, courier, tracking);
         return toResponse(order);
     }
 
-    // SHIPPED -> DELIVERED; od ovog trenutka tece rok od 14 dana za povracaj
     public ModeratorOrderResponse deliver(CurrentUser moderator, Long id)
     {
         CustomerOrder order = lockOrder(id);
         order.changeStatus(OrderStatus.DELIVERED, account(moderator), "Isporučeno");
+        mailer.delivered(order);
         shipmentRepository.findByOrderId(order.getId()).ifPresent(Shipment::markDelivered);
         return toResponse(order);
     }
 
-    // kurir je naplatio pouzece; upisuje se uplata u iznosu porudzbine
     public ModeratorOrderResponse cashPayment(CurrentUser moderator, Long id)
     {
         CustomerOrder order = lockOrder(id);
@@ -145,7 +143,19 @@ public class ShippingService {
         return toResponse(order);
     }
 
-    // ---------- pomocno ----------
+    public ModeratorOrderResponse cancel(CurrentUser moderator, Long id, String reason)
+    {
+        CustomerOrder order = lockOrder(id);
+        if (order.getStatus() != OrderStatus.PROCESSING)
+        {
+            throw new ApiException(HttpStatus.CONFLICT, "Može da se otkaže samo porudžbina u obradi (sada: " + order.getStatus() + ")!");
+        }
+        orderService.releaseReservation(order);
+        BigDecimal refunded = refundService.refundRemaining(order.getId());
+        order.changeStatus(OrderStatus.CANCELLED, account(moderator), "Otkazala prodavnica: " + reason);
+        mailer.cancelledByShop(order, reason, refunded);
+        return toResponse(order);
+    }
 
     private CustomerOrder lockOrder(Long id)
     {
@@ -168,7 +178,6 @@ public class ShippingService {
                 .collect(Collectors.groupingBy(p -> p.getOrder().getId()));
     }
 
-    // Kako je placeno: uspesno placanje odredjuje nacin; bez njega, porudzbina posle CREATED je pouzece (kartica bez uspeha ne prolazi dalje).
     static PaymentMethod paymentMethod(CustomerOrder order, List<Payment> successful)
     {
         if (!successful.isEmpty())

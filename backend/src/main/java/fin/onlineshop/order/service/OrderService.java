@@ -49,8 +49,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-// Potvrda kupovine, moje porudzbine i pracenje, otkazivanje, istek rezervacije.
-// Placanje dolazi u sledecoj grani i koristi isti pristup porudzbini (canAccess) i istu changeStatus.
 @Service
 @Transactional
 public class OrderService {
@@ -60,6 +58,8 @@ public class OrderService {
     static final int MAX_OPEN_ORDERS = 3;
     private static final String NOT_FOUND = "Porudžbina ne postoji!";
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final String NUMBER_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+    private static final int NUMBER_LENGTH = 8;
 
     private final CustomerOrderRepository orderRepository;
     private final CartService cartService;
@@ -68,11 +68,12 @@ public class OrderService {
     private final GuestOrderAccess guestOrderAccess;
     private final ShipmentRepository shipmentRepository;
     private final ReturnRequestRepository returnRequestRepository;
+    private final OrderMailer mailer;
     private final BigDecimal shippingFee;
     private final int reservationMinutes;
 
     public OrderService(CustomerOrderRepository orderRepository, CartService cartService, StockRepository stockRepository, UserAccountRepository userAccountRepository, GuestOrderAccess guestOrderAccess,
-                        ShipmentRepository shipmentRepository, ReturnRequestRepository returnRequestRepository,
+                        ShipmentRepository shipmentRepository, ReturnRequestRepository returnRequestRepository, OrderMailer mailer,
                         @Value("${shop.shipping-fee}") BigDecimal shippingFee, @Value("${shop.reservation-minutes}") int reservationMinutes)
     {
         this.orderRepository = orderRepository;
@@ -82,18 +83,18 @@ public class OrderService {
         this.guestOrderAccess = guestOrderAccess;
         this.shipmentRepository = shipmentRepository;
         this.returnRequestRepository = returnRequestRepository;
+        this.mailer = mailer;
         this.shippingFee = shippingFee;
         this.reservationMinutes = reservationMinutes;
     }
 
-    // ---------- potvrda kupovine  ----------
-
-    // Jedna transakcija: ili je sve upisano (rezervacija, porudzbina, stavke, istorija, prazna korpa), ili nista (POR-06).
     public OrderCreatedResponse checkout(CurrentUser user, CheckoutRequest body, HttpServletRequest request, HttpServletResponse response)
     {
-        UserAccount account = user == null ? null : userAccountRepository.getReferenceById(user.getId());
+        UserAccount account = user == null ? null : userAccountRepository.findForUpdate(user.getId())
+                .filter(a -> a.isActive() && a.getDeletedAt() == null)
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Niste prijavljeni!"));
         String email = user != null ? user.getUsername() : guestEmail(body);
-        if (body.recipientName().strip().length() < 2)     // isto kao CK_CustomerOrder_RecipientName (TRIM)
+        if (body.recipientName().strip().length() < 2)
         {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Proverite unete podatke!", Map.of("recipientName", "Ime mora imati od 2 do 120 znakova!"));
         }
@@ -106,18 +107,15 @@ public class OrderService {
             throw new ApiException(HttpStatus.CONFLICT, "Imate previše neplaćenih porudžbina! Platite ili otkažite neku od njih.");
         }
 
-        // 1. stavke iz korpe; cene iz baze, nikad iz zahteva
         Cart cart = cartService.currentCart(user, request, response);
         if (cart == null || cart.getItems().isEmpty())
         {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Korpa je prazna!");
         }
-        // uvek istim redom (po proizvodu), da dve istovremene kupovine ne zakljucaju redove Stock unakrst
         List<CartItem> items = cart.getItems().stream()
                 .sorted(Comparator.comparing(i -> i.getProduct().getId()))
                 .toList();
 
-        // 2. rezervacija: jedan uslovni UPDATE po stavci; skupi sve kojih nema
         List<UnavailableItem> unavailable = new ArrayList<>();
         for (CartItem item : items)
         {
@@ -129,10 +127,9 @@ public class OrderService {
         }
         if (!unavailable.isEmpty())
         {
-            throw new OrderUnavailableException(unavailable); // rollback: ponistava i rezervacije koje su uspele
+            throw new OrderUnavailableException(unavailable);
         }
 
-        // 3. porudzbina sa kopijom naziva, cene i PDV-om
         CustomerOrder order = new CustomerOrder(newOrderNumber(), account, email, body.recipientName().strip(), body.phone().strip(), body.address().strip(),
                 LocalDateTime.now().plusMinutes(reservationMinutes));
         BigDecimal subtotal = BigDecimal.ZERO;
@@ -147,11 +144,9 @@ public class OrderService {
         order.recordCreated(account);
         orderRepository.save(order);
 
-        // 4. prazna korpa
         cart.getItems().clear();
         cart.touch();
 
-        // gost: porudzbina je njegova u ovoj sesiji (placanje, otkazivanje, pregled)
         if (user == null)
         {
             guestOrderAccess.grant(request, order.getId());
@@ -169,21 +164,22 @@ public class OrderService {
         return AuthService.normalizeEmail(body.email());
     }
 
-    // PO-YYYY-NNNN; poslednje 4 cifre su nasumicne, pa broj nije predvidiv
     private String newOrderNumber()
     {
         String number;
         do
         {
-            number = "PO-%d-%04d".formatted(Year.now().getValue(), RANDOM.nextInt(10_000));
+            StringBuilder code = new StringBuilder(NUMBER_LENGTH);
+            for (int i = 0; i < NUMBER_LENGTH; i++)
+            {
+                code.append(NUMBER_CHARS.charAt(RANDOM.nextInt(NUMBER_CHARS.length())));
+            }
+            number = "PO-%d-%s".formatted(Year.now().getValue(), code);
         }
         while (orderRepository.existsByNumber(number));
         return number;
     }
 
-    // ---------- pregled ----------
-
-    // Moje porudzbine, najnovije prve (sort iz zahteva se ne koristi)
     @Transactional(readOnly = true)
     public Page<OrderSummary> myOrders(CurrentUser user, Pageable pageable)
     {
@@ -205,8 +201,6 @@ public class OrderService {
         return toDetail(order);
     }
 
-    // Gost: broj + email. Samo porudzbine gosta; kupac sa nalogom gleda svoje posle prijave.
-    // Pogresan broj i pogresan email daju istu poruku, da se ne otkrije koji brojevi postoje.
     public OrderDetailResponse track(TrackRequest body, HttpServletRequest request)
     {
         String number = body.number().strip().toUpperCase(Locale.ROOT);
@@ -219,8 +213,6 @@ public class OrderService {
         guestOrderAccess.grant(request, order.getId());
         return toDetail(order);
     }
-
-    // ---------- otkazivanje ----------
 
     public OrderDetailResponse cancel(CurrentUser user, Long id, HttpServletRequest request)
     {
@@ -236,12 +228,10 @@ public class OrderService {
         releaseReservation(order);
         UserAccount changedBy = user == null ? null : userAccountRepository.getReferenceById(user.getId());
         order.changeStatus(OrderStatus.CANCELLED, changedBy, "Otkazao kupac");
+        mailer.cancelled(order);
         return toDetail(order);
     }
 
-    // ---------- istek rezervacije ----------
-
-    // Neplacene porudzbine starije od 30 min: roba se vraca, status CANCELLED, u istoriji ChangedById = NULL (sistem).
     public int cancelExpiredReservations()
     {
         List<CustomerOrder> expired = orderRepository.findExpiredForUpdate(OrderStatus.CREATED, LocalDateTime.now());
@@ -249,11 +239,12 @@ public class OrderService {
         {
             releaseReservation(order);
             order.changeStatus(OrderStatus.CANCELLED, null, "Istekla rezervacija (" + reservationMinutes + " min)");
+            mailer.expired(order);
         }
         return expired.size();
     }
 
-    private void releaseReservation(CustomerOrder order)
+    public void releaseReservation(CustomerOrder order)
     {
         order.getItems().stream()
                 .sorted(Comparator.comparing(OrderItem::getProductId))
@@ -265,10 +256,6 @@ public class OrderService {
                 });
     }
 
-    // ---------- ko sme da vidi porudzbinu ----------
-
-    // Kupac: samo svoje (po nalogu iz sesije). Gost: samo one koje su upisane u njegovu sesiju.
-    // Tudja porudzbina izgleda isto kao nepostojeca (404), da se ne otkrije da postoji.
     public boolean canAccess(CustomerOrder order, CurrentUser user, HttpServletRequest request)
     {
         if (user != null && order.getUserAccount() != null && order.getUserAccount().getId().equals(user.getId()))
@@ -278,7 +265,6 @@ public class OrderService {
         return guestOrderAccess.has(request, order.getId());
     }
 
-    // isti JSON vraca i PaymentService posle placanja
     public OrderDetailResponse toDetail(CustomerOrder o)
     {
         List<OrderItemResponse> items = o.getItems().stream()
@@ -287,7 +273,6 @@ public class OrderService {
         List<StatusChangeResponse> history = o.getHistory().stream()
                 .map(h -> new StatusChangeResponse(h.getFromStatus(), h.getToStatus(), h.getChangedAt()))
                 .toList();
-        // ISP-02: kupac vidi kurira i broj za pracenje
         ShipmentResponse shipment = shipmentRepository.findByOrderId(o.getId())
                 .map(s -> new ShipmentResponse(s.getCourier(), s.getTrackingNumber(), s.getShippedAt(), s.getDeliveredAt()))
                 .orElse(null);

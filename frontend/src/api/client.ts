@@ -77,8 +77,11 @@ async function request(method: string, url: string, body?: object) {
     if (response.status === 429) {
       error.retryAfter = Number(response.headers.get('Retry-After')) || 60
     }
-    if (response.status === 401 && url !== '/auth/login') {
+    if (response.status === 401 && url !== '/auth/login' && url !== '/auth/login/2fa') {
       window.dispatchEvent(new Event('sesija-istekla'))
+    }
+    if (response.status === 403 && message === 'Prvo uključite dvofaktorsku prijavu!') {
+      window.dispatchEvent(new Event('potrebna-2fa'))
     }
     throw error
   }
@@ -99,7 +102,7 @@ export const api = {
   patch(url: string, body?: object) {
     return request('PATCH', url, body)
   },
-  delete(url: string) {
-    return request('DELETE', url)
+  delete(url: string, body?: object) {
+    return request('DELETE', url, body)
   },
 }

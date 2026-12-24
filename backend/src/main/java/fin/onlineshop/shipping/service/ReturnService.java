@@ -10,11 +10,11 @@ import fin.onlineshop.order.entity.CustomerOrder;
 import fin.onlineshop.order.entity.OrderItem;
 import fin.onlineshop.order.entity.OrderStatus;
 import fin.onlineshop.order.repository.CustomerOrderRepository;
+import fin.onlineshop.order.service.OrderMailer;
 import fin.onlineshop.order.service.OrderService;
-import fin.onlineshop.payment.entity.Payment;
-import fin.onlineshop.payment.entity.Refund;
 import fin.onlineshop.payment.repository.PaymentRepository;
 import fin.onlineshop.payment.repository.RefundRepository;
+import fin.onlineshop.payment.service.RefundService;
 import fin.onlineshop.shipping.dto.ReturnResponse;
 import fin.onlineshop.shipping.entity.ReturnRequest;
 import fin.onlineshop.shipping.entity.ReturnStatus;
@@ -35,9 +35,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 
-// Povracaj: kupac trazi u roku od 14 dana od isporuke, moderator odobri ili odbije.
-// Odobren: kupac salje robu, porudzbina ostaje DELIVERED. Roba primljena: zaliha, refundacija, porudzbina RETURNED.
-// Odbijen (i posle odobrenja, npr. paket nije stigao): porudzbina ostaje DELIVERED.
 @Service
 @Transactional
 public class ReturnService {
@@ -47,13 +44,15 @@ public class ReturnService {
     private final ShipmentRepository shipmentRepository;
     private final PaymentRepository paymentRepository;
     private final RefundRepository refundRepository;
+    private final RefundService refundService;
     private final StockRepository stockRepository;
     private final UserAccountRepository userAccountRepository;
     private final OrderService orderService;
+    private final OrderMailer mailer;
     private final int returnDays;
 
     public ReturnService(ReturnRequestRepository returnRepository, CustomerOrderRepository orderRepository, ShipmentRepository shipmentRepository, PaymentRepository paymentRepository,
-                         RefundRepository refundRepository, StockRepository stockRepository, UserAccountRepository userAccountRepository, OrderService orderService,
+                         RefundRepository refundRepository, RefundService refundService, StockRepository stockRepository, UserAccountRepository userAccountRepository, OrderService orderService, OrderMailer mailer,
                          @Value("${shop.return-days}") int returnDays)
     {
         this.returnRepository = returnRepository;
@@ -61,15 +60,14 @@ public class ReturnService {
         this.shipmentRepository = shipmentRepository;
         this.paymentRepository = paymentRepository;
         this.refundRepository = refundRepository;
+        this.refundService = refundService;
         this.stockRepository = stockRepository;
         this.userAccountRepository = userAccountRepository;
         this.orderService = orderService;
+        this.mailer = mailer;
         this.returnDays = returnDays;
     }
 
-    // ---------- kupac ili gost ----------
-
-    // Ista provera vlasnistva kao za pregled: tudja porudzbina = 404 (IDOR)
     public OrderDetailResponse request(CurrentUser user, Long orderId, String reason, HttpServletRequest httpRequest)
     {
         CustomerOrder order = orderRepository.findByIdForUpdate(orderId)
@@ -94,9 +92,6 @@ public class ReturnService {
         return orderService.toDetail(order);
     }
 
-    // ---------- moderator ----------
-
-    // najstariji prvi (ko je prvi trazio, prvi dobija odgovor); status nije poslat = svi
     @Transactional(readOnly = true)
     public Page<ReturnResponse> list(ReturnStatus status, Pageable pageable)
     {
@@ -105,15 +100,14 @@ public class ReturnService {
         return page.map(r -> toResponse(r, refundedFor(r.getOrder())));
     }
 
-    // samo odluka: kupac sada salje robu; zaliha i novac se ne diraju dok roba ne stigne
     public ReturnResponse approve(CurrentUser moderator, Long returnId)
     {
         ReturnRequest returnRequest = lock(returnId, ReturnStatus.REQUESTED);
         returnRequest.decide(ReturnStatus.APPROVED, account(moderator));
+        mailer.returnApproved(returnRequest.getOrder());
         return toResponse(returnRequest, BigDecimal.ZERO);
     }
 
-    // roba stigla: na zalihu, refundacija ostatka uplate, DELIVERED -> RETURNED
     public ReturnResponse received(CurrentUser moderator, Long returnId)
     {
         ReturnRequest returnRequest = returnRepository.findByIdForUpdate(returnId)
@@ -131,32 +125,22 @@ public class ReturnService {
                 .sorted(Comparator.comparing(OrderItem::getProductId))
                 .forEach(item -> stockRepository.restock(item.getProductId(), item.getQuantity()));
 
-        // Refundacija: za svako uspesno placanje vrati ono sto jos nije vraceno. Placanje je zakljucano,
-        // pa dva istovremena prijema ne mogu zajedno da vrate vise od uplacenog.
-        for (Payment payment : paymentRepository.findSuccessfulForUpdate(order.getId()))
-        {
-            BigDecimal remaining = payment.getAmount().subtract(refundRepository.sumByPaymentId(payment.getId()));
-            if (remaining.signum() > 0)
-            {
-                refundRepository.save(new Refund(payment, remaining));
-            }
-        }
+        refundService.refundRemaining(order.getId());
 
         returnRequest.markReceived();
-        return toResponse(returnRequest, refundedFor(order));
+        BigDecimal refunded = refundedFor(order);
+        mailer.returned(order, refunded);
+        return toResponse(returnRequest, refunded);
     }
 
-    // iz REQUESTED ili APPROVED (npr. paket nije stigao ili je ostecen); porudzbina ostaje DELIVERED
     public ReturnResponse reject(CurrentUser moderator, Long returnId)
     {
         ReturnRequest returnRequest = lock(returnId, ReturnStatus.REQUESTED, ReturnStatus.APPROVED);
         returnRequest.decide(ReturnStatus.REJECTED, account(moderator));
+        mailer.returnRejected(returnRequest.getOrder());
         return toResponse(returnRequest, BigDecimal.ZERO);
     }
 
-    // ---------- pomocno ----------
-
-    // zakljuca zahtev (dva moderatora ne odlucuju istovremeno) i proveri da je u dozvoljenom statusu
     private ReturnRequest lock(Long returnId, ReturnStatus... allowed)
     {
         ReturnRequest returnRequest = returnRepository.findByIdForUpdate(returnId)

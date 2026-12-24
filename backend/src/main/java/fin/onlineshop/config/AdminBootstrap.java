@@ -15,9 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
 
-// Prvi administrator iz .env (ADMIN_EMAIL, ADMIN_PASSWORD). 
-// Pravi se samo ako nalog sa tim emailom ne postoji, pa lozinka iz .env posle toga nista ne menja. 
-// Registracijom se dobija samo CUSTOMER.
 @Component
 public class AdminBootstrap implements ApplicationRunner {
 
@@ -60,6 +57,6 @@ public class AdminBootstrap implements ApplicationRunner {
         UserAccount admin = new UserAccount(email, passwordEncoder.encode(password), "Admin", "Admin");
         admin.setRole(Role.ADMIN);
         users.save(admin);
-        log.info("Napravljen prvi administrator: {}", email);
+        log.info("Napravljen prvi administrator, nalog {}", admin.getId());
     }
 }

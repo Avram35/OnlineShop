@@ -42,7 +42,7 @@ function TrackOrderPage() {
     <div className="max-w-sm mx-auto py-8">
       <h1 className="text-2xl font-bold mb-2">Praćenje porudžbine</h1>
       <p className="text-sm text-muted mb-6">
-        Unesite broj porudžbine (npr. PO-2026-0001) i email adresu koju ste uneli pri poručivanju.
+        Unesite broj porudžbine (npr. PO-2026-K7M2QX9R) i email adresu koju ste uneli pri poručivanju.
       </p>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">

@@ -31,33 +31,27 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
-// Proverava sve putanje u aplikaciji
-// Test sam pronadje sve kontrolere i za svaku putanju proveri ko sme da je pozove.
-// Kad neko doda novu putanju i zaboravi zastitu, ovaj test pada.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
 class SecurityRulesTest {
 
-    // Jedine putanje koje sme da pozove neko ko nije prijavljen.
-    // Nova javna putanja mora svesno da se doda ovde (i u SecurityConfig).
     private static final Set<String> PUBLIC = Set.of(
             "POST /api/auth/register",
             "POST /api/auth/login",
-            "GET /api/auth/me",                      // sama vraca 401 kad niko nije prijavljen
-            "POST /api/auth/password-reset/request", // isti odgovor za postojeci i nepostojeci email
-            "POST /api/auth/password-reset/confirm", // bez ispravnog linka 400
+            "POST /api/auth/login/2fa",
+            "GET /api/auth/me",
+            "POST /api/auth/password-reset/request",
+            "POST /api/auth/password-reset/confirm",
             "GET /api/catalog/categories",
             "GET /api/catalog/attributes",
             "GET /api/catalog/products",
             "GET /api/catalog/products/{id}",
-            "GET /api/catalog/images/{name}",        // samo nasa UUID imena, inace 404
-            // korpa gosta: gost sme, ali vidi samo svoju korpu (CartControllerTest)
+            "GET /api/catalog/images/{name}",
             "GET /api/cart",
             "POST /api/cart/items",
             "PATCH /api/cart/items/{id}",
             "DELETE /api/cart/items/{id}",
-            // porudzbina gosta: gost vidi samo porudzbine iz svoje sesije (OrderControllerTest)
             "POST /api/orders",
             "POST /api/orders/track",
             "GET /api/orders/{id}",
@@ -77,7 +71,6 @@ class SecurityRulesTest {
         public String toString() { return method + " " + path; }
     }
 
-    // sve putanje iz nasih kontrolera (bez Spring-ovih, npr. /error)
     private List<Endpoint> endpoints()
     {
         List<Endpoint> result = new ArrayList<>();
@@ -101,12 +94,11 @@ class SecurityRulesTest {
         return result;
     }
 
-    // {id} -> 1, da zahtev moze da se posalje
     private int status(Endpoint endpoint, RequestPostProcessor who) throws Exception
     {
         String path = endpoint.path().replaceAll("\\{[^}]+}", "1");
         var builder = request(HttpMethod.valueOf(endpoint.method()), path)
-                .with(csrf())                                    // proveravamo prijavu i ulogu, ne CSRF
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{}");
         if (who != null)
@@ -143,7 +135,6 @@ class SecurityRulesTest {
         }
     }
 
-    // Moderator: kupac ne sme ni da gleda, a admin sme da gleda, ali ne i da menja porudzbine i povracaje
     @Test
     void moderatorEndpointsRejectCustomerAndOnlyModeratorChanges() throws Exception
     {
@@ -165,8 +156,6 @@ class SecurityRulesTest {
         }
     }
 
-    // admin kontroler mora imati i @PreAuthorize i putanju ispod /api/admin.
-    // Tako i greska u putanji ili u SecurityConfig ne otvara admin metode.
     @Test
     void adminControllersHaveBothLocks()
     {
@@ -188,7 +177,6 @@ class SecurityRulesTest {
         }
     }
 
-    // kontroler pozvan mimo URL pravila (kao da je SecurityConfig pogresan) i dalje odbija kupca
     @Test
     @WithMockUser(roles = "CUSTOMER")
     void preAuthorizeWorksWithoutUrlRule()
@@ -199,7 +187,6 @@ class SecurityRulesTest {
     @Autowired
     AdminCatalogController adminCatalogController;
 
-    // Spisak javnih putanja ne sme da sadrzi nesto sto vise ne postoji (da ne ostane "rupa" za buducu putanju)
     @Test
     void publicListMatchesRealEndpoints()
     {

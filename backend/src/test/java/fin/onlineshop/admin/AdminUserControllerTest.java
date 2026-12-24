@@ -28,8 +28,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-// ista korisnika, uloge, deaktivacija, poslednji administrator.
-// @Transactional: posle svakog testa sve se vraca, pa ostali testovi ne vide ove korisnike.
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -45,7 +43,6 @@ class AdminUserControllerTest {
     @Autowired
     JdbcTemplate jdbc;
 
-    // korisnik upisan direktno u bazu; vraca Id
     private long insertUser(String firstName, String email, String role, boolean active)
     {
         jdbc.update("INSERT INTO UserAccount (Email, PasswordHash, FirstName, LastName, Role, Active) VALUES (?, 'x', ?, 'Test', ?, ?)",
@@ -73,7 +70,6 @@ class AdminUserControllerTest {
         long marko = insertUser("Marko", "marko-" + tag + "@test.rs", "MODERATOR", true);
         long jovan = insertUser("Jovan", "jovan-" + tag + "@test.rs", "CUSTOMER", false);
 
-        // q po imenu ili emailu, najnoviji prvi
         mvc.perform(get("/api/admin/users").param("q", tag.toUpperCase()).with(ADMIN))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[*].id").value(contains((int) jovan, (int) marko, (int) ana)))
@@ -90,11 +86,9 @@ class AdminUserControllerTest {
         mvc.perform(get("/api/admin/users").param("role", "ADMIN").with(ADMIN))
                 .andExpect(jsonPath("$.items[*].role").value(everyItem(is("ADMIN"))));
 
-        // % je obican znak, ne "sve"
         mvc.perform(get("/api/admin/users").param("q", "%").with(ADMIN))
                 .andExpect(jsonPath("$.totalItems").value(0));
 
-        // najvise 50 po strani; nepoznata uloga 400
         mvc.perform(get("/api/admin/users").param("size", "500").with(ADMIN))
                 .andExpect(jsonPath("$.size").value(50));
         mvc.perform(get("/api/admin/users").param("role", "BOSS").with(ADMIN))
@@ -118,12 +112,10 @@ class AdminUserControllerTest {
                 .andExpect(jsonPath("$.role").value("MODERATOR"))
                 .andExpect(jsonPath("$.active").value(true));
 
-        // stara sesija vise ne vazi; nova uloga vazi od sledece prijave
-        mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/me").session(session)).andExpect(status().isNoContent());
         MockHttpSession moderator = (MockHttpSession) login(email).andExpect(jsonPath("$.role").value("MODERATOR")).andReturn().getRequest().getSession(false);
         mvc.perform(get("/api/moderator/orders").session(moderator)).andExpect(status().isOk());
 
-        // deaktiviran: sesija pada odmah, prijava ne prolazi
         adminPut("/api/admin/users/" + id + "/active", "{\"active\":false}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(false));
@@ -148,7 +140,6 @@ class AdminUserControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Korisnik ne postoji!"));
 
-        // kupac i moderator ne smeju
         mvc.perform(get("/api/admin/users").with(user("k@test.rs").roles("CUSTOMER"))).andExpect(status().isForbidden());
         mvc.perform(MockMvcRequestBuilders.put("/api/admin/users/" + id + "/role")
                         .with(user("m@test.rs").roles("MODERATOR")).with(csrf()).contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"ADMIN\"}"))
@@ -158,7 +149,6 @@ class AdminUserControllerTest {
     @Test
     void lastActiveAdminCannotBeRemoved() throws Exception
     {
-        // u ovom testu (vraca se posle) nema drugih administratora
         jdbc.update("UPDATE UserAccount SET Role = 'CUSTOMER' WHERE Role = 'ADMIN'");
         String tag = UUID.randomUUID().toString();
         long first = insertUser("Prvi", "admin1-" + tag + "@test.rs", "ADMIN", true);
@@ -167,18 +157,15 @@ class AdminUserControllerTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Mora ostati bar jedan aktivan administrator!"));
         adminPut("/api/admin/users/" + first + "/active", "{\"active\":false}").andExpect(status().isConflict());
-        adminPut("/api/admin/users/" + first + "/role", "{\"role\":\"ADMIN\"}").andExpect(status().isOk()); // ista uloga je u redu
+        adminPut("/api/admin/users/" + first + "/role", "{\"role\":\"ADMIN\"}").andExpect(status().isOk());
 
-        // neaktivan admin se ne racuna
         long inactive = insertUser("Neaktivan", "admin0-" + tag + "@test.rs", "ADMIN", false);
         adminPut("/api/admin/users/" + first + "/active", "{\"active\":false}").andExpect(status().isConflict());
 
-        // sa drugim aktivnim adminom prvi sme da se skine, a onda drugi ne sme
         long second = insertUser("Drugi", "admin2-" + tag + "@test.rs", "ADMIN", true);
         adminPut("/api/admin/users/" + first + "/role", "{\"role\":\"CUSTOMER\"}").andExpect(status().isOk()).andExpect(jsonPath("$.role").value("CUSTOMER"));
         adminPut("/api/admin/users/" + second + "/active", "{\"active\":false}").andExpect(status().isConflict());
 
-        // ponovo aktiviran admin se racuna
         adminPut("/api/admin/users/" + inactive + "/active", "{\"active\":true}").andExpect(status().isOk());
         adminPut("/api/admin/users/" + second + "/active", "{\"active\":false}").andExpect(status().isOk());
     }

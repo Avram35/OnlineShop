@@ -2,12 +2,10 @@ package fin.onlineshop.order.entity;
 
 import java.util.Set;
 
-// Statusi porudzbine i dozvoljeni prelazi na jednom mestu, pa ne mogu da se zaobidju iz drugog dela koda.
-// CANCELLED i RETURNED su zavrsni.
 public enum OrderStatus {
-    CREATED,     // potvrdjena, roba rezervisana, ceka placanje (30 min)
-    PROCESSING,  // placeno ili izabrano pouzece
-    SHIPPED,     // moderator uneo posiljku, roba skinuta sa zalihe
+    CREATED,
+    PROCESSING,
+    SHIPPED,
     DELIVERED,
     CANCELLED,
     RETURNED;
@@ -17,7 +15,7 @@ public enum OrderStatus {
         Set<OrderStatus> allowed = switch (this)
         {
             case CREATED -> Set.of(PROCESSING, CANCELLED);
-            case PROCESSING -> Set.of(SHIPPED);
+            case PROCESSING -> Set.of(SHIPPED, CANCELLED);
             case SHIPPED -> Set.of(DELIVERED);
             case DELIVERED -> Set.of(RETURNED);
             case CANCELLED, RETURNED -> Set.of();

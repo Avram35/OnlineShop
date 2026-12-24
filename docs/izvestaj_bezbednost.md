@@ -69,11 +69,23 @@ D - uskraćivanje usluge, E - podizanje privilegija.
 
 ### 1.4 Zaključavanje naloga
 
-Postavka traži zaključavanje naloga posle neuspešnih prijava. U fazi F1 smo dobili primedbu da
-zaključavanje posle 5 pokušaja pravi više štete nego koristi, jer svako može da zaključa tuđi nalog
-ako zna email. Zato smo uradili usporavanje (pretnja 15): posle 4 pogrešne lozinke sledeći pokušaj
-je moguć tek posle 30 sekundi, zatim posle 1 minuta, a zatim na svakih 5 minuta. Napadač tako može
-da proba najviše oko 12 lozinki na sat po nalogu, a pravi vlasnik se i dalje prijavljuje sa svog uređaja.
+Za zaštitu od pogađanja lozinke odlučili smo se za privremeno zaključavanje sa rastućim trajanjem
+(usporavanje), a ne za potpuno zaključavanje naloga. Posle 4 pogrešne lozinke sledeći pokušaj je
+moguć tek posle 30 sekundi, zatim posle 1 minuta, a zatim na svakih 5 minuta. Posle 15 minuta bez
+pokušaja brojanje kreće ispočetka.
+
+Razlozi:
+
+- Potpuno zaključavanje može da zloupotrebi svako ko zna tuđi email: dovoljno je nekoliko puta
+  uneti pogrešnu lozinku i pravi vlasnik više ne može da se prijavi. Tako zaštita postaje napad
+  uskraćivanjem usluge (pretnja 15), a napadač može da zaključa i admina ili sve kupce redom.
+- Usporavanje i dalje sprečava pogađanje: napadač može da proba najviše oko 12 lozinki na sat po
+  nalogu, uz ograničenje od 20 pokušaja u 15 minuta po IP adresi.
+- Vlasnik koji se već prijavljivao sa svog uređaja ima kolačić poznatog uređaja, pa ga usporavanje
+  koje izaziva napadač ne pogađa.
+- Nije potrebno da admin ručno otključava naloge.
+- Ovakav pristup (ograničavanje i usporavanje umesto trajnog zaključavanja) preporučuju OWASP i
+  NIST SP 800-63B.
 
 ---
 

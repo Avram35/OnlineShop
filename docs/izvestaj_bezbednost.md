@@ -206,6 +206,14 @@ Backend za `/api/**` šalje CSP `default-src 'none'; frame-ancestors 'none'`.
 
 *Slika 2. MDN Observatory posle ispravke zaglavlja: 150/100*
 
+Strog CSP i SRI nisu pokvarili rad sajta. Google PageSpeed Insights (Lighthouse) daje 100 u svim
+kategorijama, uključujući Best Practices, gde se proveravaju i HTTPS, greške u konzoli i bezbedne
+biblioteke.
+
+![PageSpeed Insights posle ispravki](slike/pagespeed.png)
+
+*Slika 3. PageSpeed Insights posle ispravki: 100 / 100 / 100 / 100*
+
 Test: `SecurityHeadersTest`.
 
 #### Ranjivost 2: Pogodiv broj porudžbine

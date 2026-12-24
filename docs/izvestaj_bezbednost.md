@@ -106,7 +106,7 @@ Za svaku ranjivost je napisan test koji proverava da ispravka radi.
 
 | # | Ranjivost | Rizik | Ispravka |
 |---|---|---|---|
-| 1 | Nedostajuća bezbednosna zaglavlja i CSP | Srednji | commit 86a5246, 37108e6, d66096c |
+| 1 | Slaba bezbednosna zaglavlja i CSP | Nizak | commit 86a5246, 37108e6, d66096c |
 | 2 | Pogodiv broj porudžbine | Srednji | PR #45 (bb4670e), PR #37 |
 | 3 | Token za novu lozinku u logu | Visok | PR #44 (0e2eba2), 69eb050, 858de0f |
 | 4 | Server radi sa razvojnim profilom, Swagger dostupan | Srednji | PR #44 (0e2eba2), PR #46 |
@@ -116,19 +116,30 @@ Za svaku ranjivost je napisan test koji proverava da ispravka radi.
 
 ### 2.3 Opis ranjivosti
 
-#### Ranjivost 1: Nedostajuća bezbednosna zaglavlja i CSP
+#### Ranjivost 1: Slaba bezbednosna zaglavlja i CSP
 
-**Pre:** sajt nije slao Content-Security-Policy, X-Frame-Options, Referrer-Policy ni ostala
-zaglavlja. MDN Observatory je dao ocenu **110** (slika 1). Bez CSP-a, ako bi negde prošao XSS,
-napadač bi mogao da učita skriptu sa svog domena. Bez X-Frame-Options sajt može da se ubaci u
-iframe na tuđem sajtu (clickjacking).
+**Pre:** sajt je slao osnovna zaglavlja, ali je CSP bio preširok: `default-src 'self'`, stilovi
+sa `'unsafe-inline'` i slike sa `data:`. Nisu postojali Permissions-Policy, Cross-Origin-Opener-Policy
+ni Cross-Origin-Resource-Policy, a JS i CSS fajlovi nisu imali SRI potpis. `'unsafe-inline'` znači
+da bi ubačen kod u stranici mogao da menja izgled stranice (npr. lažna forma preko prave), a bez
+SRI-ja pregledač ne može da proveri da fajl nije izmenjen. MDN Observatory je dao ocenu **110**.
 
-**Ispravka:** u `frontend/nginx.conf` dodata su zaglavlja: CSP `default-src 'none'` uz dozvolu
-samo za naš domen, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP, COEP
-i CORP. Skripta `frontend/sri.js` posle build-a dodaje SRI potpis za JS i CSS. Caddy šalje HSTS.
+![Observatory pre ispravke](slike/observatory_pre.png)
+
+*Slika 1. MDN Observatory pre ispravke: 110/100*
+
+**Ispravka:** u `frontend/nginx.conf` CSP je postavljen na `default-src 'none'` i za svaku vrstu
+sadržaja je dozvoljen samo naš domen, bez `'unsafe-inline'`. Dodati su Permissions-Policy, COOP,
+COEP i CORP. Skripta `frontend/sri.js` posle build-a dodaje SRI potpis za JS i CSS. Caddy šalje HSTS.
 Backend za `/api/**` šalje CSP `default-src 'none'; frame-ancestors 'none'`.
 
-**Posle:** Observatory **155** (slika 2). Test: `SecurityHeadersTest`.
+**Posle:** Observatory **150** posle zaglavlja, a **155** kada je dodat i SRI.
+
+![Observatory posle ispravke](slike/observatory_posle.png)
+
+*Slika 2. MDN Observatory posle ispravke zaglavlja: 150/100*
+
+Test: `SecurityHeadersTest`.
 
 #### Ranjivost 2: Pogodiv broj porudžbine
 
